@@ -981,10 +981,14 @@ function formatGraphResultBody(state) {
   }
 
   if ((operationName === "run_prim" || operationName === "run_kruskal") && result && Array.isArray(result.mst_edges)) {
-    const mstLabel = operationName === "run_prim" ? "MST por Prim" : "MST por Kruskal";
+    const isPrim = operationName === "run_prim";
+    const mstLabel = isPrim ? "MST por Prim" : "MST por Kruskal";
+    const selection = isPrim && Array.isArray(result.mst_selection_edges);
+    const edges = selection ? result.mst_selection_edges : result.mst_edges;
     let html = `<p><strong>${mstLabel}:</strong></p>`;
+    if (selection) html += "<p>Aristas en orden de selección.</p>";
     html += "<div class=\"viz-path-steps\">";
-    result.mst_edges.forEach((edge) => {
+    edges.forEach((edge) => {
       if (!Array.isArray(edge) || edge.length < 3) {
         return;
       }
@@ -2279,7 +2283,7 @@ function initGraphPage(model) {
   function comparisonCard(side){
     const summary=side?.summary||{},cost=summary.distance_to_destination??summary.total_weight;
     const label=({run_bfs:"BFS",run_dfs:"DFS",run_dijkstra:"Dijkstra",run_bellman_ford:"Bellman-Ford",run_prim:"Prim",run_kruskal:"Kruskal"})[side?.algorithm]||"Algoritmo";
-    return `<article class="hier-compare-card"><h4>${gEscape(label)}</h4><p><strong>Estado C:</strong> ${gEscape(side?.c_status_name || "sin estado registrado")}</p><p><strong>Resultado:</strong> ${gEscape(gTeachingValue(summary.order||summary.path||summary.mst_edges||summary))}</p><p><strong>Costo:</strong> ${gEscape(cost ?? "no calculado")}</p><p>${gEscape(side?.message || "Sin certificación adicional de invariantes.")}</p></article>`;
+    return `<article class="hier-compare-card"><h4>${gEscape(label)}</h4><p><strong>Estado C:</strong> ${gEscape(side?.c_status_name || "sin estado registrado")}</p><p><strong>Resultado:</strong> ${gEscape(gTeachingValue(summary.order||summary.path||summary.mst_selection_edges||summary.mst_edges||summary))}</p><p><strong>Costo:</strong> ${gEscape(cost ?? "no calculado")}</p><p>${gEscape(side?.message || "Sin certificación adicional de invariantes.")}</p></article>`;
   }
   function renderComparison(){if(!comparisonResult||!compareGrid)return;compareGrid.innerHTML=comparisonCard(comparisonResult.left)+comparisonCard(comparisonResult.right);if(compareInput)compareInput.textContent=`Entrada inmutable: ${comparisonResult.input.nodes.length} vértices, ${comparisonResult.input.edges.length} aristas. Concepto ${Number(compareProgress?.value||0)+1}/4.`;if(compareConclusion)compareConclusion.textContent=`${comparisonResult.conclusion} Estado auxiliar, costo, restricción e invariante se calculan sobre copias aisladas.`;}
   compareRun?.addEventListener("click",async()=>{const response=await fetch(controls.dataset.compareUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:compareKind?.value,graph:model.visual_state,start:compareStart?.value,end:compareEnd?.value})});const data=await response.json();if(!response.ok||!data.success){if(compareConclusion)compareConclusion.textContent=data.message||"No se pudo comparar.";return;}comparisonResult=data;renderComparison();});

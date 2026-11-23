@@ -280,6 +280,7 @@ class GraphMachine:
         if event_limit is not None and (type(event_limit) is not int or event_limit<0):raise ValueError('event_limit must be a nonnegative integer')
         self.event_limit=event_limit;self.event_count=0;self.event_observer=event_observer
         self.program = program; self.record_events=record_events; self.callback = callback; self.fail_allocation = fail_allocation
+        self.prim_visit_order: list[int] | None = None
         self.frames = []; self.heap = {}; self.retired = []; self.events = []
         self.serial = 0; self.frame_serial = 0; self.allocations = 0; self.attempts = 0; self.frees = 0
         self.diagnostic_status = None
@@ -331,6 +332,14 @@ class GraphMachine:
         old = self.snapshot() if self.callback else None
         if change:
             change()
+        # Observe the actual canonical Prim write before the no-trace fast path.
+        # This keeps one vertex per selection; it creates no trace events.
+        if (self.prim_visit_order is not None and phase == 'write'
+                and name == 't.usado[u]' and value == 1 and self.frames
+                and self.frames[-1]['function'] == 'grafo_prim'):
+            work = self.read(self.variable('t'))
+            index = self.read(self.variable('u'))
+            self.prim_visit_order.append(self.pointee(work['vertices'])[index])
         # Normal mode still executes and counts every instruction. Avoid
         # encoding an event that has no consumer; trace/observers are unchanged.
         if not (self.record_events or self.callback or self.event_observer):
@@ -767,7 +776,12 @@ class BookSession:
         def prepare():
             m.external=external;m.root_function=function;m.returned=UNINIT;m.diagnostic_status=None
         m.host_event('caller_prepare',prepare,called_function=function,arguments=m.encoded(args))
-        returned=m.invoke(function,args)
+        m.prim_visit_order = [] if function == 'grafo_prim' else None
+        try:
+            returned=m.invoke(function,args)
+            prim_visit_order=m.prim_visit_order
+        finally:
+            m.prim_visit_order=None
         def publish():
             if fn['type']=='Grafo':m.graph=deepcopy(returned)
             if 'grafo' in external:m.graph=external['grafo']['value']
@@ -777,7 +791,8 @@ class BookSession:
         ownership='owned' if function in OWNED_RESULTS else 'borrowed' if function in BORROWED_RESULTS else 'none'
         items=None
         if fn['type'] in {'ListaVertice','ListaArco'}:items=self._list(returned,'struct NodoV' if fn['type']=='ListaVertice' else 'struct NodoA')
-        return {'function':function,'returned':m.encoded(returned),'return_type':fn['type'],'status':status,
+        return {**({'prim_visit_order':prim_visit_order} if prim_visit_order is not None else {}),
+                'function':function,'returned':m.encoded(returned),'return_type':fn['type'],'status':status,
                 'status_name':STATUS_NAMES[status] if type(status) is int and 0<=status<len(STATUS_NAMES) else None,
                 'output':m.encoded(external.get('salida',{}).get('value',UNINIT)),
                 'graph_after':self.graph_state(),'result_items':items,'ownership':ownership,
