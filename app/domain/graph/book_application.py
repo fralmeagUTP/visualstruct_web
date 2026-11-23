@@ -64,7 +64,18 @@ def _result_projection(operation, args, call):
     if operation in {'run_prim', 'run_kruskal'}:
         result = {'mst_edges':items, 'total_weight':sum(a[2] for a in items) if ok else None,
                   'connected':ok, 'kind':'mst' if ok else 'error'}
-        if operation == 'run_prim':result['start'] = args[0]
+        if operation == 'run_prim':
+            result['start'] = args[0]
+            if ok:
+                # Preserve the C return list, but publish a second view in the
+                # order the same execution selected vertices after its root.
+                order = call['prim_visit_order']
+                by_target = {edge[1]:edge for edge in items}
+                selected = order[1:]
+                if (not order or order[0] != args[0]
+                        or len(selected) != len(items) or set(selected) != set(by_target)):
+                    raise ValueError('Prim selection does not match the canonical returned tree.')
+                result['mst_selection_edges'] = [by_target[v] for v in selected]
         return result
     return None
 
@@ -150,7 +161,7 @@ def execute_book_operation(adapter, operation, payload):
     success = failed is None
     # An absent cost is a real int-returning query, not an invented GrafoEstado.
     if operation == 'edge_weight' and primary['returned'] != 1:success = False
-    status_text = outcome['status_name'] or 'sin salida GrafoEstado'
+    status_text = outcome['status_name'] or 'sin diagnóstico adicional'
     message = f"{outcome['function']}: {status_text}."
     if operation == 'edge_weight':
         message = f"grafo_costo_arco: retorno {primary['returned']}; " + (f"costo {primary['output']}." if success else 'no escribe la salida porque no existe el arco.')

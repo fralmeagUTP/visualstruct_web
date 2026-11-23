@@ -280,8 +280,10 @@ class GraphMachine:
         if event_limit is not None and (type(event_limit) is not int or event_limit<0):raise ValueError('event_limit must be a nonnegative integer')
         self.event_limit=event_limit;self.event_count=0;self.event_observer=event_observer
         self.program = program; self.record_events=record_events; self.callback = callback; self.fail_allocation = fail_allocation
+        self.prim_visit_order: list[int] | None = None
         self.frames = []; self.heap = {}; self.retired = []; self.events = []
         self.serial = 0; self.frame_serial = 0; self.allocations = 0; self.attempts = 0; self.frees = 0
+        self.diagnostic_status = None
         self.stdout = ''; self.returned = UNINIT; self.root_function = None; self.evaluations = {}
         vhead = NULL; ahead = NULL
         for i, vertex in enumerate(vertices):
@@ -313,7 +315,7 @@ class GraphMachine:
             frames.append(dict(id=f['id'], function=f['function'], parameters={n:self.encoded(c['value']) for n,c in f['parameter_cells'].items()},parameter_types={n:c['type'] for n,c in f['parameter_cells'].items()},status=f.get('status','active'),
                 scopes=[dict(id=s['id'], variables={n:dict(type=v['type'],value=self.encoded(v['value']))
                      for n,v in s['variables'].items()}) for s in f['scopes']]))
-        return dict(external=self.encoded(getattr(self,'external',{})), frames=frames, heap_nodes=self._snapshot_heap(),
+        return dict(external=self.encoded(getattr(self,'external',{})), diagnostic_status=self.diagnostic_status, frames=frames, heap_nodes=self._snapshot_heap(),
                     retired_objects=self.encoded(self.retired), graph=deepcopy(self.graph),
                     allocations=self.allocations, allocation_attempts=self.attempts, frees=self.frees,
                     console_stdout=self.stdout, returned=self.encoded(self.returned))
@@ -330,6 +332,18 @@ class GraphMachine:
         old = self.snapshot() if self.callback else None
         if change:
             change()
+        # Observe the actual canonical Prim write before the no-trace fast path.
+        # This keeps one vertex per selection; it creates no trace events.
+        if (self.prim_visit_order is not None and phase == 'write'
+                and name == 't.usado[u]' and value == 1 and self.frames
+                and self.frames[-1]['function'] == 'grafo_prim'):
+            work = self.read(self.variable('t'))
+            index = self.read(self.variable('u'))
+            self.prim_visit_order.append(self.pointee(work['vertices'])[index])
+        # Normal mode still executes and counts every instruction. Avoid
+        # encoding an event that has no consumer; trace/observers are unchanged.
+        if not (self.record_events or self.callback or self.event_observer):
+            return
         fn = name if phase=='function_exit' else self.frames[-1]['function'] if self.frames else self.root_function
         event = dict(function=fn, pos=tok.pos, line_index=tok.line, phase=phase,
                      name=name, value=self.encoded(value), C_executed=True, source_role='canonical')
@@ -626,7 +640,16 @@ class GraphMachine:
                 if kind=='for':self.pop_scope(node)
         elif kind=='return':
             value=self.eval(d['value']) if d['value'] else None
-            self.emit(node,'return','',value,lambda:self.frames[-1].__setitem__('status','returning'))
+            def returning():
+                # Observe the actual private C cell before its scope expires.
+                # It is never a caller argument or a public output parameter.
+                if len(self.frames) == 1 and not self.program.caller_output:
+                    for scope in self.frames[-1]['scopes']:
+                        cell = scope['variables'].get('diagnostico')
+                        if cell is not None:
+                            self.diagnostic_status = self.read(Reference(cell, 'value', cell['type'], 'private:diagnostico', scope))
+                self.frames[-1]['status'] = 'returning'
+            self.emit(node,'return','',value,returning)
             raise Control('return',value)
         elif kind=='break':
             self.emit(node,'break');raise Control('break')
@@ -751,19 +774,25 @@ class BookSession:
         else:raise ValueError('Extra caller argument')
         start=len(m.events);start_t=len(self.transitions);start_count=m.event_count
         def prepare():
-            m.external=external;m.root_function=function;m.returned=UNINIT
+            m.external=external;m.root_function=function;m.returned=UNINIT;m.diagnostic_status=None
         m.host_event('caller_prepare',prepare,called_function=function,arguments=m.encoded(args))
-        returned=m.invoke(function,args)
+        m.prim_visit_order = [] if function == 'grafo_prim' else None
+        try:
+            returned=m.invoke(function,args)
+            prim_visit_order=m.prim_visit_order
+        finally:
+            m.prim_visit_order=None
         def publish():
             if fn['type']=='Grafo':m.graph=deepcopy(returned)
             if 'grafo' in external:m.graph=external['grafo']['value']
             external['result']={'type':fn['type'],'value':deepcopy(returned)}
         m.host_event('caller_receipt',publish,called_function=function,returned=m.encoded(returned),return_type=fn['type'])
-        status=external.get('estado',{}).get('value')
+        status=m.diagnostic_status if state_pointer else None
         ownership='owned' if function in OWNED_RESULTS else 'borrowed' if function in BORROWED_RESULTS else 'none'
         items=None
         if fn['type'] in {'ListaVertice','ListaArco'}:items=self._list(returned,'struct NodoV' if fn['type']=='ListaVertice' else 'struct NodoA')
-        return {'function':function,'returned':m.encoded(returned),'return_type':fn['type'],'status':status,
+        return {**({'prim_visit_order':prim_visit_order} if prim_visit_order is not None else {}),
+                'function':function,'returned':m.encoded(returned),'return_type':fn['type'],'status':status,
                 'status_name':STATUS_NAMES[status] if type(status) is int and 0<=status<len(STATUS_NAMES) else None,
                 'output':m.encoded(external.get('salida',{}).get('value',UNINIT)),
                 'graph_after':self.graph_state(),'result_items':items,'ownership':ownership,
