@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from flask import Blueprint, jsonify, render_template, send_from_directory
+from flask import Blueprint, current_app, jsonify, render_template, send_from_directory
 
 main_bp = Blueprint("main", __name__)
 
@@ -13,6 +13,16 @@ main_bp = Blueprint("main", __name__)
 def index() -> str:
     """Render home page."""
     return render_template("index.html")
+
+
+@main_bp.get("/manifest.webmanifest")
+def web_app_manifest():
+    """Serve the browser shortcut metadata without adding offline behavior."""
+    return send_from_directory(
+        Path(current_app.static_folder) / "brand",
+        "manifest.webmanifest",
+        mimetype="application/manifest+json",
+    )
 
 
 @main_bp.get("/assets/<path:filename>")

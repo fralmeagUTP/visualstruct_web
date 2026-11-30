@@ -1,5 +1,8 @@
 "use strict";
 
+function hashL(es, en) { return window.GraphHashLocale?.choose(es, en) ?? es; }
+
+
 function hashExpandInstructionTrace(trace) {
   if (!trace || !trace.hash_snapshot_codec) return trace;
   if (trace.hash_snapshot_codec !== "hash-snapshot-pool/v1") throw new Error("Codec Hash no compatible");
@@ -70,20 +73,20 @@ function hashTeachingValue(value) {
   return String(value);
 }
 function hashVariableValue(variable) {
-  if(variable.alive===false)return 'ámbito terminado; no leer almacenamiento';
-  if(variable.valid===false && variable.historical_identity)return `puntero no utilizable; identidad histórica ${variable.historical_identity}`;
-  if(variable.valid===false)return 'valor indeterminado; no utilizable';
+  if(variable.alive===false)return hashL("ámbito terminado; no leer almacenamiento", "scope has ended; do not read storage");
+  if(variable.valid===false && variable.historical_identity)return `${hashL("puntero no utilizable; identidad histórica", "unusable pointer; historical identity")} ${variable.historical_identity}`;
+  if(variable.valid===false)return hashL("valor indeterminado; no utilizable", "indeterminate value; unusable");
   if(Number.isInteger(variable.initialized_prefix) && Number.isInteger(variable.capacity)){
     const prefix=variable.initialized_prefix;
     if(prefix===0)return `0 de ${variable.capacity} bytes inicializados`;
     const terminated=Array.isArray(variable.bytes) && variable.bytes.slice(0,prefix).includes(0);
     return `${prefix} de ${variable.capacity} bytes inicializados${terminated?'; texto terminado en \\0':''}${prefix<variable.capacity?'; resto indeterminado':''}`;
   }
-  return variable.initialized===false?'sin inicializar':hashTeachingValue(variable.value);
+  return variable.initialized===false?hashL("sin inicializar", "uninitialized"):hashTeachingValue(variable.value);
 }
 function hashOutputCaption(frame) {
   const returnedFalse=frame.operation==='get' && frame.variables?.retorno===false && /return\s+false\s*;/.test(frame.source?.line_text||'');
-  return returnedFalse?'Salida int (valor previo del llamador; th_buscar no lo escribió)':'Salida int';
+  return returnedFalse?hashL("Salida int (valor previo del llamador; th_buscar no lo escribió)", "int output (previous caller value; th_buscar did not write it)"):hashL("Salida int", "int output");
 }
 function hashLiveMemoryMarkup(frame) {
   const mem=frame.memory||{}, vars=Object.entries(mem.variables||{});
@@ -92,23 +95,25 @@ function hashLiveMemoryMarkup(frame) {
   const sorted=[...vars].sort(([a],[b])=>Number(isReferenced(b))-Number(isReferenced(a)));
   const active=new Set(sorted.filter(([name])=>isReferenced(name)).map(([,v])=>String(v.value)));
   const heap=[...(mem.heap||[])].sort((a,b)=>Number(active.has(String(b.id)))-Number(active.has(String(a.id))));
-  const nodeHtml=n=>{const dead=n.alive===false, mask=Number(n.initialized_mask||0);return `<div class="hash-memory-card" data-hash-live-node="${hashEscape(n.id)}"><strong>${hashEscape(n.id)}</strong> · ${dead?'reserva liberada; no leer campos':n.fields_valid===false?'campos no legibles en este paso':`clave: ${mask&1?hashEscape(n.key):'sin inicializar'} · valor: ${mask&2?hashEscape(n.value):'sin inicializar'} · siguiente: ${mask&4?hashEscape(n.next??'NULL'):'sin inicializar'}`}</div>`;};
-  return `<div class="hash-live-variables">${sorted.length?sorted.slice(0,6).map(([name,v])=>`<span><code>${hashEscape(name)}</code> = ${hashEscape(hashVariableValue(v))}</span>`).join(' · '):'Sin variables locales activas. Las reservas tienen su propia vida.'}</div><div class="hash-live-cards">${heap.filter(n=>n.alive!==false).map(nodeHtml).join('')||'Sin nodos vivos registrados.'}</div>${heap.some(n=>n.alive===false)?`<details><summary>Reservas liberadas: ${heap.filter(n=>n.alive===false).length}</summary>${heap.filter(n=>n.alive===false).map(nodeHtml).join('')}</details>`:''}${mem.output?`<p>${hashOutputCaption(frame)}: ${mem.output.alive===false?'ámbito terminado':mem.output.initialized?hashEscape(mem.output.value):'sin inicializar'}</p>`:''}`;
+  const nodeHtml=n=>{const dead=n.alive===false, mask=Number(n.initialized_mask||0);return `<div class="hash-memory-card" data-hash-live-node="${hashEscape(n.id)}"><strong>${hashEscape(n.id)}</strong> · ${dead?hashL("reserva liberada; no leer campos", "allocation freed; do not read fields"):n.fields_valid===false?hashL("campos no legibles en este paso", "fields cannot be read at this step"):`clave: ${mask&1?hashEscape(n.key):hashL("sin inicializar", "uninitialized")} · valor: ${mask&2?hashEscape(n.value):hashL("sin inicializar", "uninitialized")} · siguiente: ${mask&4?hashEscape(n.next??'NULL'):hashL("sin inicializar", "uninitialized")}`}</div>`;};
+  return `<div class="hash-live-variables">${sorted.length?sorted.slice(0,6).map(([name,v])=>`<span><code>${hashEscape(name)}</code> = ${hashEscape(hashVariableValue(v))}</span>`).join(' · '):hashL("Sin variables locales activas. Las reservas tienen su propia vida.", "No active local variables. Allocations have their own lifetime.")}</div><div class="hash-live-cards">${heap.filter(n=>n.alive!==false).map(nodeHtml).join('')||hashL("Sin nodos vivos registrados.", "No live nodes recorded.")}</div>${heap.some(n=>n.alive===false)?`<details><summary>${hashL("Reservas liberadas: ", "Freed allocations: ")}${heap.filter(n=>n.alive===false).length}</summary>${heap.filter(n=>n.alive===false).map(nodeHtml).join('')}</details>`:''}${mem.output?`<p>${hashOutputCaption(frame)}: ${mem.output.alive===false?hashL("ámbito terminado", "scope ended"):mem.output.initialized?hashEscape(mem.output.value):hashL("sin inicializar", "uninitialized")}</p>`:''}`;
 }
 function decorateHashPedagogy(frame) {
   const live=hashById('hash-live-memory');if(live)live.innerHTML=hashLiveMemoryMarkup(frame);
   const pointers=hashById('hash-pointers-view'), memory=hashById('hash-memory-view'), chain=hashById('hash-chain-view');
-  if(pointers){const raw=pointers.innerHTML;const vars=Object.entries(frame.memory?.variables||{});pointers.innerHTML=(vars.length?vars.map(([name,v])=>`<div><code>${hashEscape(name)}</code> = ${hashEscape(hashVariableValue(v))}</div>`).join(''):'<p>Sin variables locales activas; no significa que los nodos publicados sean NULL.</p>')+`<details><summary>Registro técnico de punteros y ámbitos</summary>${raw}</details>`;}
-  if(memory)memory.innerHTML=hashLiveMemoryMarkup(frame)+`<details><summary>Registro técnico completo de memoria</summary>${memory.innerHTML}</details>`;
-  if(chain){const raw=chain.innerHTML;chain.innerHTML=`<p>Bucket ${hashEscape(frame.chain?.bucket??'—')}. Comparaciones realizadas: ${(frame.chain?.examined||[]).length}.</p><p>Cadena actual: ${hashEscape(hashTeachingValue(frame.chain?.after||[]))}</p><details><summary>Cadena antes/después y evidencia</summary>${raw}</details>`;}
+  if(pointers){const raw=pointers.innerHTML;const vars=Object.entries(frame.memory?.variables||{});pointers.innerHTML=(vars.length?vars.map(([name,v])=>`<div><code>${hashEscape(name)}</code> = ${hashEscape(hashVariableValue(v))}</div>`).join(''):hashL("<p>Sin variables locales activas; no significa que los nodos publicados sean NULL.</p>", "<p>No active local variables; this does not mean published nodes are NULL.</p>"))+`<details>${hashL("<summary>Registro técnico de punteros y ámbitos</summary>", "<summary>Technical pointer and scope log</summary>")}${raw}</details>`;}
+  if(memory)memory.innerHTML=hashLiveMemoryMarkup(frame)+`<details>${hashL("<summary>Registro técnico completo de memoria</summary>", "<summary>Full technical memory log</summary>")}${memory.innerHTML}</details>`;
+  if(chain){const raw=chain.innerHTML;chain.innerHTML=`<p>Bucket ${hashEscape(frame.chain?.bucket??'—')}. ${hashL("Comparaciones realizadas: ", "Comparisons performed: ")}${(frame.chain?.examined||[]).length}.</p><p>${hashL("Cadena actual: ", "Current chain: ")}${hashEscape(hashTeachingValue(frame.chain?.after||[]))}</p><details>${hashL("<summary>Cadena antes/después y evidencia</summary>", "<summary>Before/after chain and evidence</summary>")}${raw}</details>`;}
 }
 function initHashClassroom() {
   const workspace=document.querySelector('.hash-primary-workspace'),controls=document.querySelector('.hash-execution-controls');if(!workspace||!controls)return;
-  const toolbar=document.createElement('section');toolbar.className='hash-classroom-controls';toolbar.setAttribute('aria-label','Controlar ejecución');toolbar.appendChild(controls);
+  const toolbar=document.createElement('section');toolbar.className='hash-classroom-controls';const paintToolbarLabel = () => toolbar.setAttribute("aria-label", hashL("Controlar ejecución", "Control execution"));
+  paintToolbarLabel();
+  window.GraphHashLocale?.onRefresh(toolbar, paintToolbarLabel);toolbar.appendChild(controls);
   ['hash-sim-counter','hash-sim-detail','hash-sim-status'].forEach(id=>{const el=hashById(id);if(el)toolbar.appendChild(el);});workspace.before(toolbar);
 }
 
-function renderHashPedagogy(frame,level){if(!frame)return;const summary=hashById("hash-pedagogy-summary"),formula=hashById("hash-formula-view"),chain=hashById("hash-chain-view"),pointers=hashById("hash-pointers-view"),cost=hashById("hash-cost-view"),memory=hashById("hash-memory-view"),invariant=hashById("hash-invariant-view");if(summary)summary.innerHTML=`<strong>${hashEscape(frame.phase?.label||frame.concept)}</strong>: ${hashEscape(frame.narration?.[level]||frame.narration?.intermediate||"")}`;window.ContextualHelp?.frame("hash",frame,level);if(formula)formula.innerHTML=`Clave <strong>${hashEscape(frame.hash?.key??"—")}</strong> · capacidad <strong>${hashEscape(frame.hash?.capacity??"—")}</strong><br><code>${hashEscape(frame.hash?.expression||"sin cálculo")}</code><br>Residuo C: <strong>${hashEscape(frame.hash?.raw_remainder??"—")}</strong><br>${hashEscape(frame.hash?.normalization_expression||"")}<br>Bucket final: <strong>${hashEscape(frame.hash?.normalized_index??"—")}</strong>`;if(chain)chain.innerHTML=`Bucket ${hashEscape(frame.chain?.bucket??"—")} · caso: <strong>${hashEscape(frame.chain?.position_kind||"—")}</strong><br>Antes: <code>${hashEscape(JSON.stringify(frame.chain?.before||[]))}</code><br>Después: <code>${hashEscape(JSON.stringify(frame.chain?.after||[]))}</code><br>Comparaciones ejecutadas: ${hashEscape(JSON.stringify(frame.chain?.examined||[]))}`;if(pointers)pointers.innerHTML=Object.entries(frame.pointers||{}).map(([name,value])=>`<code>${hashEscape(name)}</code> = ${hashEscape(value)}`).join("<br>");if(cost)cost.innerHTML=`Hash: ${frame.cost?.hash_evaluations||0} · comparaciones: ${frame.cost?.comparisons||0} · nodos visitados: ${frame.cost?.nodes_visited||0}<br><small>${hashEscape(frame.cost?.unit||"")}</small><details><summary>Complejidad</summary>${hashEscape(frame.cost?.best_case||"")}<br>${hashEscape(frame.cost?.average_case||"")}<br>${hashEscape(frame.cost?.worst_case||"")}<br>${hashEscape(frame.cost?.depends_on||"")}</details>`;if(memory)memory.innerHTML=`Intento de malloc: ${frame.memory?.allocation_attempted?"sí":"no"} · comprobó NULL: ${frame.memory?.null_checked?"sí":"no"}<br>Fallo simulado: <strong>${frame.memory?.allocation_failed?"sí; estado intacto":"no"}</strong><br>Reservados: <code>${hashEscape(JSON.stringify(frame.memory?.allocated||[]))}</code><br>Campos inicializados: ${hashEscape((frame.memory?.initialized_fields||[]).join(", ")||"ninguno")}<br>Liberados: <code>${hashEscape(JSON.stringify(frame.memory?.freed||[]))}</code><br>Arreglo buckets liberado: ${frame.memory?.bucket_array_freed?"sí":"no"} · buckets = NULL: ${frame.memory?.bucket_array_is_null?"sí":"no"}<br>Enlaces cambiados: ${frame.memory?.links_changed?"sí":"no"}`;if(pointers && frame.memory?.variables)pointers.innerHTML += `<hr><strong>Variables tipadas / alcance</strong><pre>${hashEscape(JSON.stringify(frame.memory.variables,null,2))}</pre><p>Pila: ${hashEscape(JSON.stringify(frame.memory.call_stack||[]))}</p>`;if(memory && frame.memory?.heap)memory.innerHTML += `<hr><strong>Heap y máscaras de inicialización</strong><pre>${hashEscape(JSON.stringify(frame.memory.heap,null,2))}</pre><p>Buckets inicializados: ${hashEscape(JSON.stringify(frame.memory.bucket_initialization||[]))}</p>`;if(memory && frame.operation==="remove" && frame.memory?.bucket_array)memory.innerHTML += `<hr><strong>Arreglo de punteros THNodo *</strong><pre>${hashEscape(JSON.stringify(frame.memory.bucket_array,null,2))}</pre><p>Cantidad pendiente: ${frame.memory.count_write_pending?"sí; cantidad-- aún no ejecutado":"no"}</p><p>Puntero retirado: ${hashEscape(frame.memory.retired_pointer||"ninguno")}. Tras free no se inspecciona ni utiliza su valor; las referencias históricas son simbólicas.</p>`;if(memory && frame.memory?.output)memory.innerHTML += `<hr><strong>Almacenamiento de salida int</strong><pre>${hashEscape(JSON.stringify(frame.memory.output,null,2))}</pre><small>Valor indeterminado se muestra null; no se lee antes de escritura. alive=false indica alcance terminado.</small>`;if(memory && frame.memory?.buffer)memory.innerHTML += `<hr><strong>Buffer C char[] / bytes inicializados</strong><pre>${hashEscape(JSON.stringify(frame.memory.buffer,null,2))}</pre><small>La zona indeterminada no se lee. ${frame.operation === "stats" ? "Este texto C representa estadísticas con float y dos decimales; la API conserva su cociente y formato propios." : "Este texto C representa la tabla completa; el resultado API es una proyección independiente."}</small>`;if(memory && frame.stats_representation)memory.innerHTML += `<hr><strong>Representaciones C / API</strong><pre>${hashEscape(JSON.stringify(frame.stats_representation,null,2))}</pre><small>Las copias THEstadisticas y sus scopes son propios de cada llamada; padding y ABI no se inspeccionan.</small>`;if(memory && frame.lifecycle)memory.innerHTML += `<hr><strong>Vida de buckets / raíz C</strong><pre>${hashEscape(JSON.stringify(frame.memory.bucket_array,null,2))}</pre><p>Pointer raíz válido: ${frame.memory.root_bucket_pointer_valid?"sí":"no; indeterminado"}. Cantidad pendiente: ${frame.memory.count_write_pending?"sí":"no"}. Root TablaHash sigue vivo: ${frame.memory.root_stack_object_alive?"sí":"no"}.</p>`;if(invariant)invariant.innerHTML=`<strong>${hashEscape(frame.invariant?.symbol||"")} ${hashEscape(frame.invariant?.name||"")}</strong><br>${hashEscape(frame.invariant?.evidence||"")}`;decorateHashPedagogy(frame);}
+function renderHashPedagogy(frame,level){if(!frame)return;const summary=hashById("hash-pedagogy-summary"),formula=hashById("hash-formula-view"),chain=hashById("hash-chain-view"),pointers=hashById("hash-pointers-view"),cost=hashById("hash-cost-view"),memory=hashById("hash-memory-view"),invariant=hashById("hash-invariant-view");if(summary)summary.innerHTML=`<strong>${(window.GraphHashLocale?.detail(frame.phase?.label||frame.concept) ?? hashEscape(frame.phase?.label||frame.concept))}</strong>: ${(window.GraphHashLocale?.detail(frame.narration?.[level]||frame.narration?.intermediate||"") ?? hashEscape(frame.narration?.[level]||frame.narration?.intermediate||""))}`;window.ContextualHelp?.frame("hash",window.GraphHashLocale?.localizedFrame(frame) ?? frame,level);if(formula)formula.innerHTML=`${hashL("Clave ", "Key ")}<strong>${hashEscape(frame.hash?.key??"—")}</strong> · ${hashL("capacidad ", "capacity ")}<strong>${hashEscape(frame.hash?.capacity??"—")}</strong><br><code>${hashEscape(frame.hash?.expression||hashL("sin cálculo", "not computed"))}</code><br>${hashL("Residuo C:", "C remainder:")} <strong>${hashEscape(frame.hash?.raw_remainder??"—")}</strong><br>${hashEscape(frame.hash?.normalization_expression||"")}<br>${hashL("Bucket final:", "Final bucket:")} <strong>${hashEscape(frame.hash?.normalized_index??"—")}</strong>`;if(chain)chain.innerHTML=`Bucket ${hashEscape(frame.chain?.bucket??"—")}${hashL(" · caso: ", " · case: ")}<strong>${(window.GraphHashLocale?.detail(frame.chain?.position_kind||"—") ?? hashEscape(frame.chain?.position_kind||"—"))}</strong><br>${hashL("Antes:", "Before:")} <code>${hashEscape(JSON.stringify(frame.chain?.before||[]))}</code><br>${hashL("Después:", "After:")} <code>${hashEscape(JSON.stringify(frame.chain?.after||[]))}</code><br>${hashL("Comparaciones ejecutadas:", "Comparisons performed:")} ${hashEscape(JSON.stringify(frame.chain?.examined||[]))}`;if(pointers)pointers.innerHTML=Object.entries(frame.pointers||{}).map(([name,value])=>`<code>${hashEscape(name)}</code> = ${hashEscape(value)}`).join("<br>");if(cost)cost.innerHTML=`Hash: ${frame.cost?.hash_evaluations||0}${hashL(" · comparaciones: ", " · comparisons: ")}${frame.cost?.comparisons||0}${hashL(" · nodos visitados: ", " · nodes visited: ")}${frame.cost?.nodes_visited||0}<br><small>${hashEscape(frame.cost?.unit||"")}</small><details>${hashL("<summary>Complejidad</summary>", "<summary>Complexity</summary>")}${hashEscape(frame.cost?.best_case||"")}<br>${hashEscape(frame.cost?.average_case||"")}<br>${hashEscape(frame.cost?.worst_case||"")}<br>${hashEscape(frame.cost?.depends_on||"")}</details>`;if(memory)memory.innerHTML=`${hashL("Intento de malloc:", "malloc attempted:")} ${frame.memory?.allocation_attempted?hashL("sí", "yes"):hashL("no", "no")}${hashL(" · comprobó NULL:", " · checked NULL:")} ${frame.memory?.null_checked?hashL("sí", "yes"):hashL("no", "no")}<br>${hashL("Fallo simulado:", "Simulated failure:")} <strong>${frame.memory?.allocation_failed?hashL("sí; estado intacto", "yes; state unchanged"):hashL("no", "no")}</strong><br>${hashL("Reservados:", "Allocated:")} <code>${hashEscape(JSON.stringify(frame.memory?.allocated||[]))}</code><br>${hashL("Campos inicializados:", "Initialized fields:")} ${hashEscape((frame.memory?.initialized_fields||[]).join(", ")||hashL("ninguno", "none"))}<br>${hashL("Liberados:", "Freed:")} <code>${hashEscape(JSON.stringify(frame.memory?.freed||[]))}</code><br>${hashL("Arreglo buckets liberado:", "Bucket array freed:")} ${frame.memory?.bucket_array_freed?hashL("sí", "yes"):hashL("no", "no")} · buckets = NULL: ${frame.memory?.bucket_array_is_null?hashL("sí", "yes"):hashL("no", "no")}<br>${hashL("Enlaces cambiados:", "Links changed:")} ${frame.memory?.links_changed?hashL("sí", "yes"):hashL("no", "no")}`;if(pointers && frame.memory?.variables)pointers.innerHTML += `<hr>${hashL("<strong>Variables tipadas / alcance</strong>", "<strong>Typed variables / scope</strong>")}<pre>${hashEscape(JSON.stringify(frame.memory.variables,null,2))}</pre><p>${hashL("Pila:", "Stack:")} ${hashEscape(JSON.stringify(frame.memory.call_stack||[]))}</p>`;if(memory && frame.memory?.heap)memory.innerHTML += `<hr>${hashL("<strong>Heap y máscaras de inicialización</strong>", "<strong>Heap and initialization masks</strong>")}<pre>${hashEscape(JSON.stringify(frame.memory.heap,null,2))}</pre><p>${hashL("Buckets inicializados:", "Initialized buckets:")} ${hashEscape(JSON.stringify(frame.memory.bucket_initialization||[]))}</p>`;if(memory && frame.operation==="remove" && frame.memory?.bucket_array)memory.innerHTML += `<hr>${hashL("<strong>Arreglo de punteros THNodo *</strong>", "<strong>THNodo * pointer array</strong>")}<pre>${hashEscape(JSON.stringify(frame.memory.bucket_array,null,2))}</pre><p>${hashL("Cantidad pendiente:", "Size update pending:")} ${frame.memory.count_write_pending?"sí; cantidad-- aún no ejecutado":hashL("no", "no")}</p><p>${hashL("Puntero retirado:", "Retired pointer:")} ${hashEscape(frame.memory.retired_pointer||hashL("ninguno", "none"))}. Tras free no se inspecciona ni utiliza su valor; las referencias históricas son simbólicas.</p>`;if(memory && frame.memory?.output)memory.innerHTML += `<hr>${hashL("<strong>Almacenamiento de salida int</strong>", "<strong>int output storage</strong>")}<pre>${hashEscape(JSON.stringify(frame.memory.output,null,2))}</pre><small>Valor indeterminado se muestra null; no se lee antes de escritura. alive=false indica alcance terminado.</small>`;if(memory && frame.memory?.buffer)memory.innerHTML += `<hr>${hashL("<strong>Buffer C char[] / bytes inicializados</strong>", "<strong>C char[] buffer / initialized bytes</strong>")}<pre>${hashEscape(JSON.stringify(frame.memory.buffer,null,2))}</pre><small>La zona indeterminada no se lee. ${frame.operation === "stats" ? "Este texto C representa estadísticas con float y dos decimales; la API conserva su cociente y formato propios." : "Este texto C representa la tabla completa; el resultado API es una proyección independiente."}</small>`;if(memory && frame.stats_representation)memory.innerHTML += `<hr>${hashL("<strong>Representaciones C / API</strong>", "<strong>C / API representations</strong>")}<pre>${hashEscape(JSON.stringify(frame.stats_representation,null,2))}</pre><small>Las copias THEstadisticas y sus scopes son propios de cada llamada; padding y ABI no se inspeccionan.</small>`;if(memory && frame.lifecycle)memory.innerHTML += `<hr>${hashL("<strong>Vida de buckets / raíz C</strong>", "<strong>Bucket lifetime / C root</strong>")}<pre>${hashEscape(JSON.stringify(frame.memory.bucket_array,null,2))}</pre><p>Pointer raíz válido: ${frame.memory.root_bucket_pointer_valid?hashL("sí", "yes"):"no; indeterminado"}. ${hashL("Cantidad pendiente:", "Size update pending:")} ${frame.memory.count_write_pending?hashL("sí", "yes"):hashL("no", "no")}. Root TablaHash sigue vivo: ${frame.memory.root_stack_object_alive?hashL("sí", "yes"):hashL("no", "no")}.</p>`;if(invariant)invariant.innerHTML=`<strong>${hashEscape(frame.invariant?.symbol||"")} ${window.GraphHashLocale?.detail(frame.invariant?.name||"") ?? hashEscape(frame.invariant?.name||"")}</strong><br>${window.GraphHashLocale?.detail(frame.invariant?.evidence||"") ?? hashEscape(frame.invariant?.evidence||"")}`;decorateHashPedagogy(frame);}
 
 function initHashResponsiveWorkspace(){const workspace=document.querySelector(".hash-primary-workspace"),tabs=[...document.querySelectorAll("[data-hash-tab]")];if(!workspace||!tabs.length)return;let saved="visual";try{saved=sessionStorage.getItem("hash-active-tab")||"visual";}catch(_error){}const activate=(name)=>{const value=name==="code"?"code":"visual";workspace.dataset.activeTab=value;tabs.forEach((tab)=>{const active=tab.dataset.hashTab===value;tab.classList.toggle("is-active",active);tab.setAttribute("aria-selected",String(active));});try{sessionStorage.setItem("hash-active-tab",value);}catch(_error){}};tabs.forEach((tab)=>tab.addEventListener("click",()=>activate(tab.dataset.hashTab)));activate(saved);}
 
@@ -207,7 +212,7 @@ function buildHashOperationInputs(operation, container) {
   operation.inputs.forEach((field) => {
     const wrap = document.createElement("div");
     const label = document.createElement("label");
-    label.textContent = field.label;
+    window.GraphHashLocale?.set(label, field.label);
     label.setAttribute("for", `hash-field-${field.name}`);
 
     const input = document.createElement("input");
@@ -225,7 +230,7 @@ function buildHashOperationInputs(operation, container) {
 
 function renderHashEntries(entries, showAddresses, examinedKeys) {
   if (!Array.isArray(entries) || !entries.length) {
-    return "<span class=\"hash-empty\">vacío</span>";
+    return hashL("<span class=\"hash-empty\">vacío</span>", "<span class=\"hash-empty\">empty</span>");
   }
 
   return entries
@@ -234,19 +239,26 @@ function renderHashEntries(entries, showAddresses, examinedKeys) {
 }
 
 function hashLoadFactorFormula(metadata) {
-  if(Number(metadata.capacity)===0)return 'Capacidad 0: factor 0 por convención del TAD, sin dividir.';
+  if(Number(metadata.capacity)===0)return hashL("Capacidad 0: factor 0 por convención del TAD, sin dividir.", "Capacity 0: the ADT defines the load factor as 0 without dividing.");
   return `α = cantidad / capacidad = ${metadata.size??0} / ${metadata.capacity??'—'} = ${metadata.load_factor??'—'}`;
 }
 function hashBucketPointerLabel(lifecycle) {
-  if(!lifecycle.root_bucket_pointer_valid)return 'Puntero buckets indeterminado tras free; no se lee.';
-  if(lifecycle.root_bucket_pointer===null && lifecycle.bucket_array_alive===false)return 'buckets = NULL (sin arreglo).';
-  return lifecycle.bucket_array_alive ? 'Puntero buckets al arreglo vivo.' : 'Puntero buckets registrado.';
+  if(!lifecycle.root_bucket_pointer_valid)return hashL("Puntero buckets indeterminado tras free; no se lee.", "buckets is indeterminate after free and is not read.");
+  if(lifecycle.root_bucket_pointer===null && lifecycle.bucket_array_alive===false)return hashL("buckets = NULL (sin arreglo).", "buckets = NULL (no array).");
+  return lifecycle.bucket_array_alive ? hashL("Puntero buckets al arreglo vivo.", "buckets points to the live array.") : hashL("Puntero buckets registrado.", "buckets pointer recorded.");
 }
 function renderHashState(state, container, frame) {
   if (!state || !container) {
     return;
   }
 
+  window.GraphHashLocale?.onRefresh(container, () => {
+    const left = container.scrollLeft, top = container.scrollTop;
+    renderHashState(state, container, frame);
+    container.scrollLeft = left;
+    container.scrollTop = top;
+  });
+  if (container.hasAttribute("aria-label")) container.setAttribute("aria-label", hashL("Estado visual de tabla hash", "Hash table visual state"));
   if(state.suspended){
     container.innerHTML=`<div class="hash-suspended" role="status"><h4>Estado histórico suspendido</h4><p>${hashEscape(state.suspension_reason || "Capacidad histórica superior al límite educativo de la aplicación.")}</p><p>Capacidad histórica: ${hashEscape(state.capacity ?? state.metadata?.capacity ?? "registrada en el historial")}. La tabla no se reconstruye ni se representa como vacía.</p><p>Conserva el historial y descarga main.c o el resumen antes de restablecer la tabla, si lo necesitas.</p></div>`;
     const minimap=hashById('hash-minimap');if(minimap)minimap.innerHTML='';
@@ -264,31 +276,31 @@ function renderHashState(state, container, frame) {
   const examinedKeys = new Set((frame?.chain?.examined || []).map((key) => Number(key)));
   const buckets = filter === "occupied" ? allBuckets.filter((bucket)=>bucket.size>0 || (state.lifecycle && bucket.initialized===false)) : allBuckets;
   const minimap=hashById("hash-minimap");
-  if(minimap)minimap.innerHTML=allBuckets.map((bucket)=>`<span class="hash-minimap-cell ${bucket.size?"is-occupied":""}" title="Bucket ${hashEscape(bucket.index)}: longitud ${hashEscape(bucket.size)}"><span class="sr-only">${hashEscape(bucket.index)}</span></span>`).join("");
+  if(minimap)minimap.innerHTML=allBuckets.map((bucket)=>`<span class="hash-minimap-cell ${bucket.size?"is-occupied":""}" title="Bucket ${hashEscape(bucket.index)}: ${hashL("longitud ", "length ")}${hashEscape(bucket.size)}"><span class="sr-only">${hashEscape(bucket.index)}</span></span>`).join("");
 
   let html = "<div class=\"viz-canvas\"><div class=\"viz-stage\">";
-  html += `<div class="viz-meta"><strong>${hashEscape(state.title || "Tabla Hash")}</strong></div>`;
+  html += `<div class="viz-meta"><strong>${hashEscape((window.GraphHashLocale?.tr(state.title || "Tabla Hash") ?? (state.title || "Tabla Hash")))}</strong></div>`;
   html += (
-    `<div class="viz-meta">Tamaño: ${hashEscape(metadata.size || 0)} | ` +
-    `Capacidad: ${hashEscape(metadata.capacity || 0)} | ` +
-    `Factor de carga: ${hashEscape(metadata.load_factor ?? 0)} | ` +
-    `Ocupados: ${hashEscape(state.lifecycle && !state.lifecycle.chain_statistics_available ? "indeterminado" : metadata.occupied_buckets || 0)} | ` +
-    `Colisiones Σ max(0, longitud−1): ${hashEscape(state.lifecycle && !state.lifecycle.chain_statistics_available ? "indeterminado" : metadata.collisions || 0)} | ` +
-    `Cadena máxima: ${hashEscape(state.lifecycle && !state.lifecycle.chain_statistics_available ? "indeterminado" : metadata.max_chain_length || 0)}</div>`
+    `<div class="viz-meta">${hashL("Tamaño:", "Size:")} ${hashEscape(metadata.size || 0)} | ` +
+    `${hashL("Capacidad:", "Capacity:")} ${hashEscape(metadata.capacity || 0)} | ` +
+    `${hashL("Factor de carga:", "Load factor:")} ${hashEscape(metadata.load_factor ?? 0)} | ` +
+    `${hashL("Ocupados:", "Occupied:")} ${hashEscape(state.lifecycle && !state.lifecycle.chain_statistics_available ? hashL("indeterminado", "indeterminate") : metadata.occupied_buckets || 0)} | ` +
+    `${hashL("Colisiones Σ max(0, longitud−1):", "Collisions Σ max(0, length−1):")} ${hashEscape(state.lifecycle && !state.lifecycle.chain_statistics_available ? hashL("indeterminado", "indeterminate") : metadata.collisions || 0)} | ` +
+    `${hashL("Cadena máxima:", "Longest chain:")} ${hashEscape(state.lifecycle && !state.lifecycle.chain_statistics_available ? hashL("indeterminado", "indeterminate") : metadata.max_chain_length || 0)}</div>`
   );
   html += `<div class="viz-meta hash-formulas"><code>${hashEscape(hashLoadFactorFormula(metadata))}</code></div>`;
 
-  if(state.lifecycle)html += `<p class="viz-meta">${hashEscape(hashBucketPointerLabel(state.lifecycle))} ${state.lifecycle.count_write_pending ? "Cantidad C pendiente de su store final." : ""}</p>`;
-  html += "<p class=\"hash-capacity-note\">Política de capacidad: fija; esta versión no ejecuta resize ni rehash.</p>";
+  if(state.lifecycle)html += `<p class="viz-meta">${hashEscape(hashBucketPointerLabel(state.lifecycle))} ${state.lifecycle.count_write_pending ? hashL("Cantidad C pendiente de su store final.", "The C count is pending its final write.") : ""}</p>`;
+  html += hashL("<p class=\"hash-capacity-note\">Política de capacidad: fija; esta versión no ejecuta resize ni rehash.</p>", "<p class=\"hash-capacity-note\">Fixed capacity: this version does not resize or rehash.</p>");
 
   if (!buckets.length) {
-    html += "<p class=\"viz-empty\">No hay buckets para mostrar.</p>";
+    html += hashL("<p class=\"viz-empty\">No hay buckets para mostrar.</p>", "<p class=\"viz-empty\">No buckets to display.</p>");
   } else {
     html += "<div class=\"hash-buckets-wrap\">";
     buckets.forEach((bucket) => {
       const bucketClass = ["hash-bucket", bucket.collisions > 0 ? "has-collision" : "", Number.isInteger(activeBucket) && Number(bucket.index) === activeBucket ? "is-active-bucket" : ""].filter(Boolean).join(" ");
       const collisionBadge = bucket.collisions > 0
-        ? `<span class="hash-collision-badge">colisiones: ${hashEscape(bucket.collisions)}</span>`
+        ? `<span class="hash-collision-badge">${hashL("colisiones:", "collisions:")} ${hashEscape(bucket.collisions)}</span>`
         : "";
       html += `<div class="${bucketClass}">`;
       html += (
@@ -297,14 +309,14 @@ function renderHashState(state, container, frame) {
         `<span class="hash-bucket-size">n=${hashEscape(bucket.size)}</span>` +
         `${collisionBadge}</div>`
       );
-      html += `<div class="hash-bucket-body"><span class="hash-head-pointer">buckets[${hashEscape(bucket.index)}] →</span>${bucket.initialized === false && state.lifecycle ? '<span class="hash-empty">indeterminado tras free; no seguir chain</span>' : bucket.initialized === false ? '<span class="hash-empty">indeterminado; aún no inicializado</span>' : renderHashEntries(bucket.entries,showAddresses,examinedKeys)}${bucket.entries?.length?'<span class="hash-null">→ NULL</span>':""}</div>`;
+      html += `<div class="hash-bucket-body"><span class="hash-head-pointer">buckets[${hashEscape(bucket.index)}] →</span>${bucket.initialized === false && state.lifecycle ? hashL("<span class=\"hash-empty\">indeterminado tras free; no seguir chain</span>", "<span class=\"hash-empty\">indeterminate after free; do not follow the chain</span>") : bucket.initialized === false ? hashL("<span class=\"hash-empty\">indeterminado; aún no inicializado</span>", "<span class=\"hash-empty\">indeterminate; not yet initialized</span>") : renderHashEntries(bucket.entries,showAddresses,examinedKeys)}${bucket.entries?.length?'<span class="hash-null">→ NULL</span>':""}</div>`;
       html += "</div>";
     });
     html += "</div>";
   }
 
   if (state.last_operation && state.last_operation.message) {
-    html += `<p class="viz-meta"><strong>Última operación:</strong> ${hashEscape(state.last_operation.message)}</p>`;
+    html += `<p class="viz-meta">${hashL("<strong>Última operación:</strong>", "<strong>Last operation:</strong>")} ${window.GraphHashLocale?.detail(state.last_operation.message) ?? hashEscape(state.last_operation.message)}</p>`;
   }
 
   html += "</div></div>";
@@ -319,7 +331,7 @@ function showHashMessage(text, success) {
   if (!box) {
     return;
   }
-  box.textContent = text || "";
+  window.GraphHashLocale?.set(box, text, true);
   box.className = success ? "message ok" : "message error";
 }
 
@@ -349,7 +361,13 @@ function updateHashDidacticPanel(model, operationName) {
   } else {
     recordBox.textContent = didactic.record || "Estructura no documentada.";
   }
-  pseudoTitle.textContent = selectedLabel ? `${codeTitle}: ${selectedLabel}` : codeTitle;
+  const paintTitle = () => {
+    const translate = window.GraphHashLocale?.tr || ((value) => value);
+    pseudoTitle.removeAttribute("lang");
+    pseudoTitle.textContent = selectedLabel ? `${translate(codeTitle)}: ${translate(selectedLabel)}` : translate(codeTitle);
+  };
+  paintTitle();
+  pseudoTitle.onVisualStructLocaleChange = paintTitle;
   if (window.InterpreterRuntime) {
     window.InterpreterRuntime.renderCode(
       pseudoBox,
@@ -464,9 +482,10 @@ function renderHashHistory(history, container, didactic, mainCode) {
   if (!container) {
     return;
   }
+  window.GraphHashLocale?.onRefresh(container, () => renderHashHistory(history, container, didactic, mainCode));
   container.dataset.rawCode = "";
   if (!history.length && !mainCode) {
-    container.innerHTML = "<li class=\"didactic-history-item empty\">Sin acciones ejecutadas.</li>";
+    container.innerHTML = hashL("<li class=\"didactic-history-item empty\">Sin acciones ejecutadas.</li>", "<li class=\"didactic-history-item empty\">No actions executed.</li>");
     return;
   }
   const codeTitle = didactic && didactic.code_title ? String(didactic.code_title) : "";
@@ -478,7 +497,7 @@ function renderHashHistory(history, container, didactic, mainCode) {
       window.InterpreterRuntime.renderCode(tmp, code, codeTitle);
       container.innerHTML = (
         "<li class=\"didactic-history-item history-main-wrap\">" +
-        "<div class=\"didactic-history-head\">Programa principal (main)</div>" +
+        hashL("<div class=\"didactic-history-head\">Programa principal (main)</div>", "<div class=\"didactic-history-head\">Main program (main)</div>") +
         `<pre class="didactic-code didactic-history-main">${tmp.innerHTML}</pre>` +
         "</li>"
       );
@@ -486,7 +505,7 @@ function renderHashHistory(history, container, didactic, mainCode) {
     }
     container.innerHTML = (
       "<li class=\"didactic-history-item history-main-wrap\">" +
-      "<div class=\"didactic-history-head\">Programa principal (main)</div>" +
+      hashL("<div class=\"didactic-history-head\">Programa principal (main)</div>", "<div class=\"didactic-history-head\">Main program (main)</div>") +
       `<pre class="didactic-code didactic-history-main">${hashEscape(code)}</pre>` +
       "</li>"
     );
@@ -496,16 +515,16 @@ function renderHashHistory(history, container, didactic, mainCode) {
     if (typeof item === "string") {
       return (
         "<li class=\"didactic-history-item\">" +
-        `<div class="didactic-history-head">Paso ${index + 1}: Historial</div>` +
-        `<div class="didactic-history-line"><span class="k">Salida:</span> ${hashEscape(item === "Operacion aplicada." ? "Operación aplicada." : item)}</div>` +
+        `<div class="didactic-history-head">${hashL("Paso ", "Step ")}${index + 1}: ${hashL("Historial", "History")}</div>` +
+        `<div class="didactic-history-line"><span class="k">${hashL("Salida:", "Output:")}</span> ${hashEscape(item === "Operacion aplicada." ? "Operación aplicada." : item)}</div>` +
         "</li>"
       );
     }
     return (
       "<li class=\"didactic-history-item\">" +
-      `<div class="didactic-history-head">Paso ${index + 1}: ${hashEscape(item.subroutine || "Operación")}</div>` +
-      `<div class="didactic-history-line"><span class="k">Entrada:</span> ${hashEscape(item.payload || "-")}</div>` +
-      `<div class="didactic-history-line"><span class="k">Salida:</span> ${hashEscape(item.result === "Operacion aplicada." ? "Operación aplicada." : item.result || "-")}</div>` +
+      `<div class="didactic-history-head">${hashL("Paso ", "Step ")}${index + 1}: ${hashEscape(item.subroutine || hashL("Operación", "Operation"))}</div>` +
+      `<div class="didactic-history-line"><span class="k">${hashL("Entrada:", "Input:")}</span> ${hashEscape(item.payload || "-")}</div>` +
+      `<div class="didactic-history-line"><span class="k">${hashL("Salida:", "Output:")}</span> ${hashEscape(item.result === "Operacion aplicada." ? "Operación aplicada." : item.result || "-")}</div>` +
       "</li>"
     );
   }).join("");
@@ -542,6 +561,10 @@ function initHashPage(model) {
   const operationLabel = new Map(operations.map((op) => [op.name, op.label]));
   const actionHistory = [];
   let currentPedagogyFrame=null;
+  document.addEventListener("visualstruct:locale-change", () => {
+    document.getElementById("op-pseudocode-title")?.onVisualStructLocaleChange?.();
+    if (currentPedagogyFrame) renderHashPedagogy(currentPedagogyFrame, learningLevel?.value || "intermediate");
+  });
   let capacityComparison=null;
   const presentationKey="hash-presentation";
   const progressKey="hash-learning-progress";
@@ -587,7 +610,7 @@ function initHashPage(model) {
       renderState: (stateSnapshot,stepMeta) => {
         visualState = stateSnapshot;
         renderHashState(visualState, visualContainer, stateSnapshot === stepMeta?.state_snapshot ? null : stepMeta?.pedagogy);
-        if(stateSnapshot === stepMeta?.state_snapshot){currentPedagogyFrame=null;["hash-live-memory","hash-formula-view","hash-chain-view","hash-pointers-view","hash-cost-view","hash-memory-view","hash-invariant-view"].forEach(id=>{const el=hashById(id);if(el)el.textContent="Antes de ejecutar: ninguna instrucción resaltada.";});}else if(stepMeta?.pedagogy){currentPedagogyFrame=stepMeta.pedagogy;renderHashPedagogy(currentPedagogyFrame,learningLevel?.value||"intermediate");}
+        if(stateSnapshot === stepMeta?.state_snapshot){currentPedagogyFrame=null;["hash-live-memory","hash-formula-view","hash-chain-view","hash-pointers-view","hash-cost-view","hash-memory-view","hash-invariant-view"].forEach(id=>{const el=hashById(id);window.GraphHashLocale?.set(el,"Antes de ejecutar: ninguna instrucción resaltada.");});}else if(stepMeta?.pedagogy){currentPedagogyFrame=stepMeta.pedagogy;renderHashPedagogy(currentPedagogyFrame,learningLevel?.value||"intermediate");}
       },
       onCursorChange: (event) => {
         const cursor = event && Number.isInteger(event.cursor) ? event.cursor : -1;
@@ -608,10 +631,10 @@ function initHashPage(model) {
   operations.forEach((operation) => {
     const option = document.createElement("option");
     option.value = operation.name;
-    option.textContent = operation.label;
+    window.GraphHashLocale?.set(option, operation.label);
     operationSelect.appendChild(option);
   });
-  (model.guided_examples||[]).forEach((example)=>{if(!guidedExample)return;const option=document.createElement("option");option.value=example.id;option.textContent=example.label;guidedExample.appendChild(option);});
+  (model.guided_examples||[]).forEach((example)=>{if(!guidedExample)return;const option=document.createElement("option");option.value=example.id;window.GraphHashLocale?.set(option, example.label);guidedExample.appendChild(option);});
 
   buildHashOperationInputs(selected, inputsContainer);
   updateHashDidacticPanel(model, selected ? selected.name : "");
@@ -688,7 +711,8 @@ function initHashPage(model) {
     traceSelectionKey = "";
     consoleState.trace = null;
     consoleState.fallbackMessage = "";
-    tracePlayer?.clear(message || "Usa Reproducir o Siguiente paso para ejecutar.");
+    const status=message || "Usa Reproducir o Siguiente paso para ejecutar.";
+    tracePlayer?.clear({es:status,en:window.GraphHashLocale?.englishText(status) || status});
     if (stepNavigation) {
       stepNavigation.hidden = true;
     }
@@ -718,7 +742,7 @@ function initHashPage(model) {
     const capacityField=current.inputs?.find(field=>field.name==='capacity');
     if(current.name==='create_table' && capacityField && (!Number.isInteger(Number(payload.capacity)) || Number(payload.capacity)<Number(capacityField.min ?? 1) || Number(payload.capacity)>Number(capacityField.max ?? 128))){showHashMessage(`La capacidad educativa debe estar entre ${capacityField.min ?? 1} y ${capacityField.max ?? 128}; se conserva el estado anterior.`,false);return null;}
 
-    if((current.name==="clear"||current.name==="destroy_table")&&!window.confirm(current.name==="clear"?"¿Vaciar todos los nodos conservando capacidad?":"¿Destruir nodos y arreglo de buckets?"))return null;
+    if((current.name==="clear"||current.name==="destroy_table")&&!window.confirm(current.name==="clear"?hashL("¿Vaciar todos los nodos conservando capacidad?", "Clear all nodes while keeping capacity?"):hashL("¿Destruir nodos y arreglo de buckets?", "Destroy the nodes and the bucket array?")))return null;
     pendingExecution = true;
     setSimulationButtonsEnabled();
     if (resetButton) {
@@ -843,9 +867,10 @@ function initHashPage(model) {
   predictionSkip?.addEventListener("click",()=>{conceptualProgress.skipped+=1;saveConceptualProgress();if(predictionFeedback){predictionFeedback.className="message";predictionFeedback.textContent="Puedes continuar; la traza te mostrará la respuesta causal.";}});
   resetProgress?.addEventListener("click",()=>{conceptualProgress={correct:0,attempts:0,hints:0,skipped:0};saveConceptualProgress();updatePredictionPrompt();});
   function parseComparisonEntries(text){const pairs=String(text||"").split(",").map((part)=>part.trim()).filter(Boolean).map((part)=>part.split(":").map((value)=>Number(value.trim())));if(!pairs.length||pairs.some((pair)=>pair.length!==2||pair.some((value)=>!Number.isInteger(value))))throw new Error("Usa pares enteros con el formato clave:valor, separados por coma.");return pairs;}
-  function renderCapacityComparison(){if(!capacityComparison||!compareGrid)return;const cursor=Math.max(0,Number(compareProgress?.value||0));compareGrid.innerHTML=capacityComparison.variants.map((variant)=>{const state=variant.snapshots[Math.min(cursor,variant.snapshots.length-1)],meta=state.metadata||{},active=variant.snapshots[Math.min(cursor,variant.snapshots.length-1)];const occupied=(active.buckets||[]).filter((bucket)=>bucket.size>0).map((bucket)=>`[${hashEscape(bucket.index)}] ${hashEscape(bucket.entries.map((entry)=>entry.key).join(" → ")||"∅")}`).join(" · ")||"sin buckets ocupados";return `<article class="hash-compare-card"><h4>Capacidad ${hashEscape(variant.capacity)}</h4><p><strong>Distribución:</strong> ${occupied}</p><p>Ocupados ${hashEscape(meta.occupied_buckets||0)} · colisiones ${hashEscape(meta.collisions||0)} · α=${hashEscape(meta.load_factor??0)} · cadena máx. ${hashEscape(meta.max_chain_length||0)}</p><p><strong>Exitosa:</strong> bucket ${hashEscape(variant.successful_lookup.bucket)}, ${hashEscape(variant.successful_lookup.comparisons)} comparaciones.</p><p><strong>Ausente:</strong> bucket ${hashEscape(variant.absent_lookup.bucket)}, ${hashEscape(variant.absent_lookup.comparisons)} comparaciones.</p></article>`;}).join("");if(compareInput)compareInput.textContent=`Entrada inmutable: ${capacityComparison.input.entries.map((pair)=>`${pair[0]}:${pair[1]}`).join(", ")} · inserción ${cursor}/${capacityComparison.input.entries.length}.`;if(compareConclusion)compareConclusion.textContent=capacityComparison.conclusion;}
-  compareRun?.addEventListener("click",async()=>{try{const entries=parseComparisonEntries(compareEntries?.value);const response=await fetch(compareControls?.dataset.compareUrl||"",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({entries,success_key:compareSuccessKey?.value,absent_key:compareAbsentKey?.value})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"No fue posible comparar.");capacityComparison=data;if(compareProgress){compareProgress.min="0";compareProgress.max=String(data.input.entries.length);compareProgress.value="0";compareProgress.disabled=false;}renderCapacityComparison();if(announcer)announcer.textContent="Comparación de capacidades preparada sobre copias aisladas.";}catch(error){if(compareConclusion)compareConclusion.textContent=error.message||"No fue posible comparar.";}});
+  function renderCapacityComparison(){if(!capacityComparison||!compareGrid)return;const cursor=Math.max(0,Number(compareProgress?.value||0));compareGrid.innerHTML=capacityComparison.variants.map((variant)=>{const state=variant.snapshots[Math.min(cursor,variant.snapshots.length-1)],meta=state.metadata||{},active=variant.snapshots[Math.min(cursor,variant.snapshots.length-1)];const occupied=(active.buckets||[]).filter((bucket)=>bucket.size>0).map((bucket)=>`[${hashEscape(bucket.index)}] ${hashEscape(bucket.entries.map((entry)=>entry.key).join(" → ")||"∅")}`).join(" · ")||hashL("sin buckets ocupados", "no occupied buckets");return `<article class="hash-compare-card"><h4>${hashL("Capacidad ", "Capacity ")}${hashEscape(variant.capacity)}</h4><p><strong>${hashL("Distribución:", "Distribution:")}</strong> ${occupied}</p><p>${hashL("Ocupados ", "Occupied ")}${hashEscape(meta.occupied_buckets||0)}${hashL(" · colisiones ", " · collisions ")}${hashEscape(meta.collisions||0)} · α=${hashEscape(meta.load_factor??0)}${hashL(" · cadena máx. ", " · longest chain ")}${hashEscape(meta.max_chain_length||0)}</p><p><strong>${hashL("Exitosa:", "Successful lookup:")}</strong> bucket ${hashEscape(variant.successful_lookup.bucket)}, ${hashEscape(variant.successful_lookup.comparisons)}${hashL(" comparaciones.", " comparisons.")}</p><p><strong>${hashL("Ausente:", "Missing-key lookup:")}</strong> bucket ${hashEscape(variant.absent_lookup.bucket)}, ${hashEscape(variant.absent_lookup.comparisons)}${hashL(" comparaciones.", " comparisons.")}</p></article>`;}).join("");if(compareInput)compareInput.textContent=`${hashL("Entrada inmutable: ", "Unchanged input: ")}${capacityComparison.input.entries.map((pair)=>`${pair[0]}:${pair[1]}`).join(", ")}${hashL(" · inserción ", " · insertion ")}${cursor}/${capacityComparison.input.entries.length}.`;window.GraphHashLocale?.set(compareConclusion,capacityComparison.conclusion,true);}
+  compareRun?.addEventListener("click",async()=>{try{const entries=parseComparisonEntries(compareEntries?.value);const response=await fetch(compareControls?.dataset.compareUrl||"",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({entries,success_key:compareSuccessKey?.value,absent_key:compareAbsentKey?.value})});const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||"No fue posible comparar.");capacityComparison=data;if(compareProgress){compareProgress.min="0";compareProgress.max=String(data.input.entries.length);compareProgress.value="0";compareProgress.disabled=false;}renderCapacityComparison();if(announcer)announcer.textContent="Comparación de capacidades preparada sobre copias aisladas.";}catch(error){window.GraphHashLocale?.set(compareConclusion,error.message||"No fue posible comparar.",true);}});
   compareProgress?.addEventListener("input",renderCapacityComparison);
+  window.GraphHashLocale?.onRefresh(compareGrid, renderCapacityComparison);
   exportImage?.addEventListener("click", async () => {
     if (exportImage.disabled) return;
     const originalText = exportImage.textContent;
@@ -896,7 +921,7 @@ function initHashPage(model) {
   });
 
   resetButton?.addEventListener("click", async () => {
-    if(pendingExecution || !window.confirm("¿Restablecer la tabla y borrar el historial de esta sesión? Descarga main.c o el resumen antes si deseas conservarlo."))return;
+    if(pendingExecution || !window.confirm(hashL("¿Restablecer la tabla y borrar el historial de esta sesión? Descarga main.c o el resumen antes si deseas conservarlo.", "Reset the table and delete this session’s history? Download main.c or the summary first if you wish to keep it.")))return;
     pendingExecution=true;resetButton.disabled=true;setSimulationButtonsEnabled();
     try {
       const response=await fetch(form.dataset.resetUrl,{method:"POST"});const data=await response.json();
@@ -943,15 +968,15 @@ function initHashPage(model) {
   });
 
   stepToggle?.addEventListener("change", () => {
-    simStepButton.textContent = isStepByStepEnabled() ? "Cerrar paso a paso" : "Paso a paso";
+    window.GraphHashLocale?.set(simStepButton, isStepByStepEnabled() ? "Cerrar paso a paso" : "Paso a paso");
     simStepButton.setAttribute("aria-pressed", String(isStepByStepEnabled()));
     tracePlayer?.pause(true);
     if (tracePlayer?.hasTrace()) tracePlayer.seek(isStepByStepEnabled() ? -1 : tracePlayer.getTotalSteps() - 1);
     setSimulationButtonsEnabled();
   });
   if (stepToggle) { stepToggle.checked = false; stepToggle.hidden = true; }
-  simPrevButton.textContent = "Paso anterior";
-  simNextButton.textContent = "Siguiente paso";
+  window.GraphHashLocale?.set(simPrevButton, "Paso anterior");
+  window.GraphHashLocale?.set(simNextButton, "Siguiente paso");
   setSimulationButtonsEnabled();
 
 
@@ -967,7 +992,7 @@ function hashMountClassroomView() {
   const viewToolbar = root.querySelector(".hash-view-toolbar");
   if (viewToolbar && !viewToolbar.closest(".hash-view-options")) {
     const options = document.createElement("details"), summary = document.createElement("summary");
-    options.className = "hash-view-options"; summary.textContent = "Opciones de representación";
+    options.className = "hash-view-options"; window.GraphHashLocale?.set(summary,"Opciones de representación");
     viewToolbar.before(options); options.append(summary, viewToolbar);
   }
   root.querySelectorAll("#hash-visual-region > h4").forEach(heading => {

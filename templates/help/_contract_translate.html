@@ -1,0 +1,1 @@
+{% macro tr(es, en) -%}{{ en if english_contract_reference | default(false) else es }}{%- endmacro %}

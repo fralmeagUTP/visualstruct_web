@@ -101,6 +101,7 @@ const data = {success: false, preserve_session: true, message: 'Historial lleno'
 async function fetch() {return {json: async () => data};}
 const window = {MultipleInput: {fetchUnit: fetch}};
 '''
+    script += source[:source.index("function hById")]
     script += "async function executeOperationAndLoadTrace" + handler
     script += r'''
 (async () => {

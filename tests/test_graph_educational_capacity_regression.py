@@ -1,4 +1,4 @@
-"""Current15/boundary16 and trusted legacy history; no C semantics altered."""
+"""Current educational capacity and historic incompatible records; no C semantics altered."""
 from copy import deepcopy
 import pytest
 from app import create_app
@@ -30,14 +30,14 @@ def stored(client):
         return deepcopy(record['history'] if isinstance(record,dict) else record)
 
 @pytest.mark.parametrize('operation,payload',[
-    ('insert_vertex',{'vertex':16}),('insert_edge',{'origin':15,'target':16,'weight':1}),
-    ('insert_edge',{'origin':16,'target':16,'weight':1}),
-    ('insert_edge',{'origin':16,'target':17,'weight':1}),
-    ('generate_random_graph',{'vertices_count':16})])
-def test_16_HTTP_rejection_preserves_entire_state_history_seed_and_zero_C(private_client,operation,payload):
-    h=history(15);seed(private_client,h);before=S.get_view_model('graph',h)['visual_state'];original=deepcopy(payload)
+    ('insert_vertex',{'vertex':MAX_VERTICES+1}),('insert_edge',{'origin':MAX_VERTICES,'target':MAX_VERTICES+1,'weight':1}),
+    ('insert_edge',{'origin':MAX_VERTICES+1,'target':MAX_VERTICES+1,'weight':1}),
+    ('insert_edge',{'origin':MAX_VERTICES+1,'target':MAX_VERTICES+2,'weight':1}),
+    ('generate_random_graph',{'vertices_count':MAX_VERTICES+1})])
+def test_vertex_over_capacity_HTTP_rejection_preserves_entire_state_history_seed_and_zero_C(private_client,operation,payload):
+    h=history(MAX_VERTICES);seed(private_client,h);before=S.get_view_model('graph',h)['visual_state'];original=deepcopy(payload)
     response=private_client.post('/graph/graph/operate',json={'operation':operation,'payload':payload})
-    assert response.status_code==400;data=response.get_json();assert '15' in data['message']
+    assert response.status_code==400;data=response.get_json();assert str(MAX_VERTICES) in data['message']
     assert data['visual_state']==before and data['history']==h and stored(private_client)==h
     assert payload==original and 'seed' not in payload
     trace=expand_graph_trace(data['execution_trace']);assert not trace['execution_started'] and trace['C_instruction_events']==[]
@@ -45,27 +45,27 @@ def test_16_HTTP_rejection_preserves_entire_state_history_seed_and_zero_C(privat
 
 @pytest.mark.parametrize('operation,payload',[
     ('insert_vertex',{'vertex':2147483647}),
-    ('insert_edge',{'origin':14,'target':2147483647,'weight':1}),
+    ('insert_edge',{'origin':MAX_VERTICES-1,'target':2147483647,'weight':1}),
     ('insert_edge',{'origin':2147483647,'target':2147483647,'weight':1})])
-def test_fifteenth_vertex_admission_count_is_not_identifier_range(private_client,operation,payload):
+def test_final_vertex_admission_count_is_not_identifier_range(private_client,operation,payload):
     from app.domain.graph.educational_capacity import check_capacity
     from app.adapters.base_adapter import BaseAdapter
-    h=history(14);seed(private_client,h)
+    h=history(MAX_VERTICES-1);seed(private_client,h)
     adapter=S._rebuild_adapter('graph',h)[0]
     before=deepcopy(adapter.to_visual_state())
     check_capacity(adapter.graph,operation,payload,adapter._require_vertex,BaseAdapter._require_int)
     assert adapter.to_visual_state()==before and stored(private_client)==h
 
 
-def test_generator15_admitted_16_rejected_validation_without_generation():
+def test_generator_limit_admitted_next_vertex_rejected_without_generation():
     from app.domain.graph.educational_capacity import check_capacity
     from app.adapters.base_adapter import BaseAdapter
-    a=GraphAdapter();payload={'vertices_count':15,'seed':123};before=deepcopy(a.to_visual_state())
+    a=GraphAdapter();payload={'vertices_count':MAX_VERTICES,'seed':123};before=deepcopy(a.to_visual_state())
     check_capacity(a.graph,'generate_random_graph',payload,a._require_vertex,BaseAdapter._require_int)
     assert a.to_visual_state()==before
-    rejected={'vertices_count':16}
+    rejected={'vertices_count':MAX_VERTICES+1}
     with pytest.raises(GraphCapacityError):a.execute('generate_random_graph',rejected)
-    assert a.to_visual_state()==before and rejected=={'vertices_count':16}
+    assert a.to_visual_state()==before and rejected=={'vertices_count':MAX_VERTICES+1}
 
 
 def test_legacy16_reloads_reads_and_downloads_without_truncation_then_reduces(private_client):
@@ -92,22 +92,22 @@ def _assert_legacy_suspended(client,h):
     assert stored(client)==h
 
 
-def test_comparator16_rejects_before_copying_graph():
-    graph=S.get_view_model('graph',history(16))['visual_state']
-    with pytest.raises(ValueError,match='15'):S.compare_algorithms('bfs-dfs',graph,start=1)
+def test_comparator_over_capacity_rejects_before_copying_graph():
+    graph={'directed':False,'nodes':[{'id':str(v)} for v in range(1,MAX_VERTICES+2)],'edges':[]}
+    with pytest.raises(ValueError,match=str(MAX_VERTICES)):S.compare_algorithms('bfs-dfs',graph,start=1)
 
 
 def test_legacy_seeded_generator31_retains_every_node_and_complete_main(private_client):
-    h=[{'operation':'generate_random_graph','payload':{'vertices_count':16,'seed':17}}]
+    h=[{'operation':'generate_random_graph','payload':{'vertices_count':MAX_VERTICES+1,'seed':17}}]
     seed(private_client,h);_assert_legacy_suspended(private_client,h)
 
 
-def test_capacity_metadata_and_help_use_current15():
+def test_capacity_metadata_and_help_match_current_production_limit():
     from app.services.graph_help_service import GraphHelpService
-    assert MAX_VERTICES==15
+    assert MAX_VERTICES==30
     model=S.get_view_model('graph',history(8))
-    assert model['max_vertices']==15
+    assert model['max_vertices']==MAX_VERTICES
     generator=next(o for o in model['operations'] if o['name']=='generate_random_graph')
-    assert '15' in generator['inputs'][0]['label']
-    assert '15 vértices' in GraphHelpService._MODULE_HELP['tips'][0]
+    assert str(MAX_VERTICES) in generator['inputs'][0]['label']
+    assert f'{MAX_VERTICES} vértices' in GraphHelpService._MODULE_HELP['tips'][0]
     assert 'históricos de otro contrato' in GraphHelpService._MODULE_HELP['tips'][0]

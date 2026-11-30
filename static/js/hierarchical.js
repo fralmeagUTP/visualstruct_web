@@ -2,6 +2,37 @@
 
 // Control temporal de UI: mantener oculta la linea de tiempo RN.
 const H_SHOW_RN_TIMELINE = false;
+const hLocale = () => window.HierarchicalLocale;
+const hText = (es, en) => hLocale()?.text(es, en) ?? es;
+const hOrigin = (value) => hLocale()?.source(value) ?? value;
+const hOperation = (id, fallback = id) => hLocale()?.operation(id, fallback) ?? fallback;
+const hStructure = (id, fallback) => hLocale()?.structure(id, fallback) ?? fallback;
+const hResult = (text, success) => hLocale()?.result(text, success) ?? text;
+const hPhase = frame => hLocale()?.phase(frame) ?? frame?.phase?.label ?? "—";
+const hBoundMessages = new WeakMap();
+
+function hBindText(element, render, attr) {
+  if (!element) return;
+  const read = () => {
+    const value = render();
+    if (attr) element.setAttribute(attr, value);
+    else element.textContent = value;
+  };
+  read();
+  document.addEventListener("visualstruct:locale-change", read);
+}
+function hTechnicalOrigin(value) {
+  const translated = hOrigin(value);
+  const text = hEscape(translated ?? "");
+  if (!hLocale()?.isEnglish() || translated !== value || typeof value !== "string" || !/[áéíóúüñ¿¡]|[A-Za-z]+ [A-Za-z]+ [A-Za-z]+/i.test(value)) return text;
+  return `<span lang="es" title="Original trace text (Spanish)">${text}</span>`;
+}
+function hRequestHeaders(json = false) {
+  return {
+    "Accept-Language": hLocale()?.isEnglish() ? "en" : "es",
+    ...(json ? {"Content-Type":"application/json"} : {}),
+  };
+}
 
 function hById(id) {
   return document.getElementById(id);
@@ -23,25 +54,25 @@ function createHierPredictionController(getTrace, getCursor) {
       // Only this frame's evaluated C condition is evidence. A branch/case
       // carried over on assignment frames does not create another decision.
       if (frame && ["compare", "condition", "comparison"].includes(frame.concept) && typeof frame.condition?.result === "boolean") {
-        next = { index, source: String(frame.condition.source || frame.source?.line_text || "condición C"), answer: String(frame.condition.result) };
+        next = { index, source: String(frame.condition.source || frame.source?.line_text || hText("condición C", "C condition")), answer: String(frame.condition.result) };
         break;
       }
     }
     if (target?.index !== next?.index) hintLevel = 0;
     target = next;
-    return target ? { index: target.index, prompt: `Predecir próxima condición C (paso ${target.index + 1}): ¿es verdadera o falsa? ${target.source}`, options: [{value:"true",label:"Verdadero"},{value:"false",label:"Falso"}], scored: scored.has(target.index) } : null;
+    return target ? { index: target.index, prompt: hText(`Predecir próxima condición C (paso ${target.index + 1}): ¿es verdadera o falsa? ${target.source}`, `Predict the next C condition (step ${target.index + 1}): is it true or false? ${target.source}`), options: [{value:"true",label:hText("Verdadero","True")},{value:"false",label:hText("Falso","False")}], scored: scored.has(target.index) } : null;
   }
   function answer(choice) {
     sync();
     if (!target || !["true","false"].includes(choice)) return null;
     const counted = !scored.has(target.index); scored.add(target.index);
-    return { index: target.index, correct: choice === target.answer, counted, label: target.answer === "true" ? "Verdadero" : "Falso" };
+    return { index: target.index, correct: choice === target.answer, counted, label: target.answer === "true" ? hText("Verdadero","True") : hText("Falso","False") };
   }
   function skip() { sync(); if (!target) return null; scored.add(target.index); return {index:target.index}; }
   function hint() {
-    sync(); if (!target) return "No quedan decisiones con condición C registrada.";
+    sync(); if (!target) return hText("No quedan decisiones con condición C registrada.", "No remaining decisions have a recorded C condition.");
     hintLevel = Math.min(2, hintLevel + 1);
-    return hintLevel === 1 ? "Pista 1: identifica los operandos de la condición; consulta el estado previo, no el resultado futuro." : "Pista 2: evalúa los operadores y respeta el cortocircuito de && y ||; una comparación con NULL comprueba un puntero, no el contenido del nodo.";
+    return hintLevel === 1 ? hText("Pista 1: identifica los operandos de la condición; consulta el estado previo, no el resultado futuro.", "Hint 1: identify the operands of the condition and inspect the previous state, not the future result.") : hText("Pista 2: evalúa los operadores y respeta el cortocircuito de && y ||; una comparación con NULL comprueba un puntero, no el contenido del nodo.", "Hint 2: evaluate the operators using short-circuit evaluation for && and ||. A comparison with NULL checks a pointer, not the node's contents.");
   }
   return { sync, answer, skip, hint };
 }
@@ -49,16 +80,16 @@ function createHierPredictionController(getTrace, getCursor) {
 function renderHierComparisonShape(state, structure) {
   const root = structure === "binary_heap" ? heapArrayToTreeNode(state.array || []) : state.root;
   const levels = node => node ? 1 + Math.max(levels(node.left), levels(node.right)) : 0;
-  const name = state.title || ({abb:"Árbol binario de búsqueda",avl:"Árbol AVL",red_black:"Árbol rojo-negro",binary_heap:"Montículo binario"})[structure] || "Estructura";
+  const name = hStructure(structure, "") || state.title || ({abb:"Árbol binario de búsqueda",avl:"Árbol AVL",red_black:"Árbol rojo-negro",binary_heap:"Montículo binario"})[structure] || "Estructura";
   const svg = drawTreeSvgFromNodes(flattenTree(root), {showBalanceFactor:structure === "avl",showNullLeaves:structure === "red_black"});
-  return { name, height:levels(root), html:`<div class="hier-comparison-shape" role="img" aria-label="Forma de ${hEscape(name)}" data-comparison-root="${hEscape(root?.value ?? "NULL")}">${svg}</div>` };
+  return { name, height:levels(root), html:`<div class="hier-comparison-shape" role="img" aria-label="${hText("Forma de", "Shape of")} ${hEscape(name)}" data-comparison-root="${hEscape(root?.value ?? "NULL")}">${svg}</div>` };
 }
 function renderHierComparisonState(side, step) {
   const state = step?.state || side?.final_state || {};
   const shape = renderHierComparisonShape(state, side?.structure);
   const isHeap = side?.structure === "binary_heap", traversal = state.traversals?.inorden || [], array = state.array || [];
   const valid = step?.validation ?? side?.validation;
-  return `<article class="hier-compare-card"><h4>${hEscape(shape.name)}</h4><p><strong>Paso:</strong> ${hEscape(step?.step ?? "final")} · insertado ${hEscape(step?.inserted ?? "—")}</p><p><strong>Altura (niveles):</strong> ${shape.height} · <strong>Tamaño:</strong> ${hEscape(state.size ?? side?.size ?? "—")}</p>${shape.html}<p><strong>${isHeap ? "Arreglo del heap (no orden total)" : "Orden de visita inorden"}:</strong> <code>${hEscape((isHeap ? array : traversal).join(" → ") || "vacío")}</code></p><p><strong>Invariante:</strong> ${valid === true ? "✓ válido" : valid === false ? "✗ inválido" : "sin verificación registrada"}</p></article>`;
+  return `<article class="hier-compare-card"><h4>${hEscape(shape.name)}</h4><p><strong>${hText("Paso","Step")}:</strong> ${hEscape(step?.step ?? "final")} · ${hText("insertado","inserted")} ${hEscape(step?.inserted ?? "—")}</p><p><strong>${hText("Altura (niveles)","Height (levels)")}:</strong> ${shape.height} · <strong>${hText("Tamaño","Size")}:</strong> ${hEscape(state.size ?? side?.size ?? "—")}</p>${shape.html}<p><strong>${isHeap ? hText("Arreglo del heap (no orden total)", "Heap array (not fully ordered)") : hText("Orden de visita inorden", "In-order visit sequence")}:</strong> <code>${hEscape((isHeap ? array : traversal).join(" → ") || hText("vacío", "empty"))}</code></p><p><strong>${hText("Invariante","Invariant")}:</strong> ${valid === true ? hText("✓ válido", "✓ valid") : valid === false ? hText("✗ inválido", "✗ invalid") : hText("sin verificación registrada", "no recorded check")}</p></article>`;
 }
 
 function initHierResponsiveWorkspace() {
@@ -82,18 +113,18 @@ function enhanceHierCodeNavigation(activeLine = null) {
     if (match && rows.slice(index).join("\n").match(/[;{}]/)?.[0] === "{" && !functions.some(item => item.name === match[1])) functions.push({name:match[1],line:index});
   });
   window.CCodeNavigation?.markComments(code, rows); code.classList.toggle("hide-hier-comments",Boolean(hide?.checked));
-  const active=[...functions].reverse().find((item)=>Number.isInteger(activeLine)&&item.line<=activeLine)||functions[0]; list.innerHTML=functions.length?functions.map((item)=>`<li><button type="button" class="${active?.line===item.line?'is-active':''}" data-line="${item.line}">${hEscape(item.name)}</button></li>`).join(""):'<li>Sin funciones detectadas</li>'; list.querySelectorAll("button").forEach((button)=>button.addEventListener("click",()=>window.CCodeNavigation?.revealLine(code,code.querySelector(`.code-line[data-line="${button.dataset.line}"]`))));
+  const active=[...functions].reverse().find((item)=>Number.isInteger(activeLine)&&item.line<=activeLine)||functions[0]; list.innerHTML=functions.length?functions.map((item)=>`<li><button type="button" class="${active?.line===item.line?'is-active':''}" data-line="${item.line}">${hEscape(item.name)}</button></li>`).join(""):`<li>${hText("Sin funciones detectadas","No functions detected")}</li>`; list.querySelectorAll("button").forEach((button)=>button.addEventListener("click",()=>window.CCodeNavigation?.revealLine(code,code.querySelector(`.code-line[data-line="${button.dataset.line}"]`))));
 }
 
 function renderHierLevelGuide(frame, level) {
   const guide = hById("hier-level-guide");
   if (!guide) return;
   const structure = frame?.structure || window.HIER_VIEW_MODEL?.id;
-  const rule = {abb: "En un ABB, los valores menores van a la izquierda y los mayores a la derecha.", avl: "Un AVL mantiene el orden de búsqueda y un factor de equilibrio (FE) entre −1 y 1 al terminar.", red_black: "Un rojo-negro mantiene reglas de color: la raíz es negra y un nodo rojo no tiene hijos rojos.", binary_heap: "Un montículo mantiene la prioridad entre padre e hijos; no ordena todo el arreglo."}[structure] || "Observa cómo cambia la estructura en cada paso.";
+  const rule = {abb: hText("En un ABB, los valores menores van a la izquierda y los mayores a la derecha.", "In a BST, smaller values go left and larger values go right."), avl: hText("Un AVL mantiene el orden de búsqueda y un factor de equilibrio (FE) entre −1 y 1 al terminar.", "An AVL tree maintains search order and a balance factor between −1 and 1 at completion."), red_black: hText("Un rojo-negro mantiene reglas de color: la raíz es negra y un nodo rojo no tiene hijos rojos.", "A red–black tree preserves color rules: the root is black, and a red node has no red children."), binary_heap: hText("Un montículo mantiene la prioridad entre padre e hijos; no ordena todo el arreglo.", "A heap maintains priority between parents and children; it does not sort the whole array.")}[structure] || hText("Observa cómo cambia la estructura en cada paso.", "Observe how the structure changes in each step.");
   const lessons = {
-    basic: `Básico · Qué observar: ${rule} Sigue el valor y los enlaces antes y después del paso.`,
-    intermediate: `Intermedio · Cómo decidir: ${rule} Relaciona el nodo actual, la ruta y la condición C con la siguiente acción. NULL significa que no hay un nodo referenciado.`,
-    advanced: `Avanzado · Cómo justificar: ${rule} Contrasta ámbitos de llamada, referencias, retornos y evidencia del invariante. Un estado transitorio no certifica el resultado final.`
+    basic: hText(`Básico · Qué observar: ${rule} Sigue el valor y los enlaces antes y después del paso.`, `Basic · What to watch: ${rule} Follow the value and links before and after the step.`),
+    intermediate: hText(`Intermedio · Cómo decidir: ${rule} Relaciona el nodo actual, la ruta y la condición C con la siguiente acción. NULL significa que no hay un nodo referenciado.`, `Intermediate · How to decide: ${rule} Connect the current node, path, and C condition to the next action. NULL means there is no referenced node.`),
+    advanced: hText(`Avanzado · Cómo justificar: ${rule} Contrasta ámbitos de llamada, referencias, retornos y evidencia del invariante. Un estado transitorio no certifica el resultado final.`, `Advanced · How to justify: ${rule} Compare call scopes, references, returns, and invariant evidence. A transient state does not certify the final result.`)
   };
   guide.textContent = lessons[level] || lessons.intermediate;
 }
@@ -102,28 +133,28 @@ function renderHierPedagogy(frame, level) {
   renderHierLevelGuide(frame, level);
   if (!frame) return;
   const summary=hById("hier-pedagogy-summary"), path=hById("hier-path-view"), stack=hById("hier-stack-view"), invariant=hById("hier-invariant-view"), variables=hById("hier-variables-view"), memory=hById("hier-memory-view"), relations=hById("hier-relations-view");
-  if(summary)summary.innerHTML=`<strong>${hEscape(frame.phase?.label||frame.concept)}</strong>: ${hEscape(frame.narration?.[level]||frame.narration?.intermediate||"")}`;
+  if(summary)summary.innerHTML=`<strong>${hEscape(hPhase(frame))}</strong>: ${hEscape(hLocale()?.narration(frame, level) ?? (frame.narration?.[level]||frame.narration?.intermediate||""))}`;
   window.ContextualHelp?.frame("hier", frame, level);
-  const condition=frame.condition; if(path)path.innerHTML=`Ruta: <code>${hEscape((frame.path?.keys||[]).join(" → ")||"—")}</code><br>Acción: <strong>${hEscape(window.ContextualHelp?.phaseLabel(frame)||frame.phase?.label||"—")}</strong>${condition?`<br><code>${hEscape(condition.substituted)}</code> ⇒ <strong>${hEscape(condition.result)}</strong> · rama ${hEscape(frame.executed_branch||"registrada")}`:""}${frame.adjustment?`<br>Ajuste: ${hEscape(frame.adjustment.message||frame.adjustment.type)}`:""}`;
+  const condition=frame.condition; if(path)path.innerHTML=`${hText("Ruta:", "Path:")} <code>${hEscape((frame.path?.keys||[]).join(" → ")||"—")}</code><br>${hText("Acción:", "Action:")} <strong>${hEscape(hLocale()?.isEnglish() ? hPhase(frame) : window.ContextualHelp?.phaseLabel(frame)||hPhase(frame))}</strong>${condition?`<br><code>${hEscape(condition.substituted)}</code> ⇒ <strong>${hEscape(condition.result)}</strong>${hText(" · rama ", " · branch ")}${hEscape(hOrigin(frame.executed_branch)||hText("registrada", "recorded"))}`:""}${frame.adjustment?`<br>${hText("Ajuste:", "Adjustment:")} ${hTechnicalOrigin(frame.adjustment.message||frame.adjustment.type)}`:""}`;
   if (stack) {
     const live = frame.call_stack || [], completed = frame.completed_call_stack || [];
-    const row = (call, historical) => `<div class="hier-stack-frame"><code>${hEscape(call.function)}</code> · ${historical ? "ámbito terminado (registro histórico)" : `profundidad ${hEscape(call.depth)}`}<br>raíz local registrada: ${hEscape(call.local_root_address||call.local_root||"NULL")}<br>retorno: ${hEscape(call.return ?? (historical ? "sin valor de retorno registrado" : "pendiente"))}${!historical && call.continuation ? ` · ${hEscape(call.continuation)}` : ""}</div>`;
-    stack.innerHTML = live.length ? live.map(call => row(call, false)).join("") : "Sin llamadas activas en este paso.";
-    if (completed.length) stack.innerHTML += `<details><summary>Marcos terminados (histórico): ${completed.length}</summary>${completed.map(call => row(call, true)).join("")}</details>`;
+    const row = (call, historical) => `<div class="hier-stack-frame"><code>${hEscape(call.function)}</code> · ${historical ? hText("ámbito terminado (registro histórico)", "scope ended (historical record)") : `${hText("profundidad","depth")} ${hEscape(call.depth)}`}<br>${hText("raíz local registrada:", "recorded local root:")} ${hEscape(call.local_root_address||call.local_root||"NULL")}<br>${hText("retorno:", "return:")} ${hEscape(call.return ?? (historical ? hText("sin valor de retorno registrado", "no recorded return value") : hText("pendiente", "pending")))}${!historical && call.continuation ? ` · ${hTechnicalOrigin(call.continuation)}` : ""}</div>`;
+    stack.innerHTML = live.length ? live.map(call => row(call, false)).join("") : hText("Sin llamadas activas en este paso.", "No active calls in this step.");
+    if (completed.length) stack.innerHTML += `<details><summary>${hText("Marcos terminados (histórico):", "Completed frames (historical):")} ${completed.length}</summary>${completed.map(call => row(call, true)).join("")}</details>`;
   }
   const proof = frame.invariant?.evidence_by_node_or_path || [];
   if (invariant) {
     const evidence = frame.invariant?.explanation || frame.invariant?.evidence || "";
-    const brief = typeof evidence === "string" && !/^[\s]*[\[{]/.test(evidence) ? evidence : "La evidencia detallada está disponible en el registro técnico.";
-    invariant.innerHTML = `<strong>${hEscape(frame.invariant?.symbol||"")} ${hEscape(frame.invariant?.name||"")}</strong><br>${hEscape(brief)}<details><summary>Registro técnico de la verificación</summary><pre>${hEscape(JSON.stringify({case:frame.case,evidence,proof},null,2))}</pre></details>`;
+    const brief = typeof evidence === "string" && !/^[\s]*[\[{]/.test(evidence) ? evidence : hText("La evidencia detallada está disponible en el registro técnico.", "Detailed evidence is available in the technical record.");
+    invariant.innerHTML = `<strong>${hEscape(frame.invariant?.symbol||"")} ${hEscape(hOrigin(frame.invariant?.name||""))}</strong><br>${hTechnicalOrigin(brief)}<details><summary>${hText("Registro técnico de la verificación", "Technical verification record")}</summary><pre>${hEscape(JSON.stringify({case:frame.case,evidence,proof},null,2))}</pre></details>`;
   }
-  if(variables){variables.tabIndex=0;variables.setAttribute("role","region");variables.setAttribute("aria-label","Variables C: tabla desplazable horizontalmente con las flechas del teclado");}
-  if(variables)variables.innerHTML=`<table><thead><tr><th>Tipo y variable</th><th>Anterior</th><th>Actual</th><th>Significado</th></tr></thead><tbody>${(frame.variables||[]).map((item)=>`<tr class="${item.changed?'is-changed':''}"><td><code>${hEscape(item.type)} ${hEscape(item.name)}</code>${item.scope?`<br><small>${hEscape(item.scope)}</small>`:""}</td><td>${hEscape(item.previous??"NULL")}</td><td>${hEscape(item.value??"NULL")}</td><td>${hEscape(item.meaning)}</td></tr>`).join("")}</tbody></table>`;
-  if(memory){const mem=frame.memory||{};memory.innerHTML=`Evento: <strong>${hEscape(({none:"sin cambios de memoria",allocate:"reserva de memoria",allocation:"reserva de memoria",free:"liberación de memoria",link:"actualización de enlaces"})[mem.event] || mem.event || "sin cambios de memoria")}</strong><br>Reservados: ${hEscape((mem.allocated_objects||[]).map((item)=>item.address).join(", ")||"—")}<br>Liberados: ${hEscape((mem.freed_objects||[]).map((item)=>item.address).join(", ")||"—")}<br>Referencias colgantes: <strong>${(mem.dangling_references||[]).length}</strong>`;}
+  if(variables){variables.tabIndex=0;variables.setAttribute("role","region");variables.setAttribute("aria-label",hText("Variables C: tabla desplazable horizontalmente con las flechas del teclado", "C variables: use arrow keys to scroll the table horizontally"));}
+  if(variables)variables.innerHTML=`<table><thead><tr><th>${hText("Tipo y variable", "Type and variable")}</th><th>${hText("Anterior", "Previous")}</th><th>${hText("Actual", "Current")}</th><th>${hText("Significado", "Meaning")}</th></tr></thead><tbody>${(frame.variables||[]).map((item)=>`<tr class="${item.changed?'is-changed':''}"><td><code>${hEscape(item.type)} ${hEscape(item.name)}</code>${item.scope?`<br><small>${hEscape(hOrigin(item.scope))}</small>`:""}</td><td>${hEscape(hOrigin(item.previous??"NULL"))}</td><td>${hEscape(hOrigin(item.value??"NULL"))}</td><td>${hTechnicalOrigin(item.meaning)}</td></tr>`).join("")}</tbody></table>`;
+  if(memory){const mem=frame.memory||{};memory.innerHTML=`${hText("Evento:", "Event:")} <strong>${hEscape(({none:hText("sin cambios de memoria", "no memory changes"),allocate:hText("reserva de memoria", "memory allocation"),allocation:hText("reserva de memoria", "memory allocation"),free:hText("liberación de memoria", "memory release"),link:hText("actualización de enlaces", "link update")})[mem.event] || mem.event || hText("sin cambios de memoria", "no memory changes"))}</strong><br>${hText("Reservados:", "Allocated:")} ${hEscape((mem.allocated_objects||[]).map((item)=>item.address).join(", ")||"—")}<br>${hText("Liberados:", "Freed:")} ${hEscape((mem.freed_objects||[]).map((item)=>item.address).join(", ")||"—")}<br>${hText("Referencias colgantes:", "Dangling references:")} <strong>${(mem.dangling_references||[]).length}</strong>`;}
   if(memory && frame.memory && frame.memory.unusable_reference_records){
-    const mem=frame.memory;memory.innerHTML=`Evento: <strong>${hEscape(mem.event)}</strong><br>Liberados (identidades históricas): ${hEscape((mem.freed_objects||[]).map(x=>x.address).join(', ')||'—')}<br>Referencias inutilizables registradas: <strong data-abb-unusable-count="${mem.unusable_reference_records.length}">${mem.unusable_reference_records.length}</strong><br>Son identidades guardadas; no se leen valores de punteros indeterminados.`;
+    const mem=frame.memory;memory.innerHTML=`${hText("Evento:", "Event:")} <strong>${hEscape(mem.event)}</strong><br>${hText("Liberados (identidades históricas):", "Freed (historical identities):")} ${hEscape((mem.freed_objects||[]).map(x=>x.address).join(', ')||'—')}<br>${hText("Referencias inutilizables registradas:", "Recorded unusable references:")} <strong data-abb-unusable-count="${mem.unusable_reference_records.length}">${mem.unusable_reference_records.length}</strong><br>${hText("Son identidades guardadas; no se leen valores de punteros indeterminados.", "These are saved identities; indeterminate pointer values are not read.")}`;
   }
-  if(relations){const arr=frame.array||{};relations.innerHTML=frame.structure==="binary_heap"?`A[i] activo: ${hEscape(arr.active_index??"—")} · padre: ${hEscape(arr.parent_index??"—")} · hijos: ${hEscape((arr.child_indices||[]).join(", ")||"—")}<br><strong>El heap no es un ABB ni un arreglo totalmente ordenado:</strong> solo garantiza prioridad padre-hijos.`:`Límites: ${hEscape(frame.path?.bounds?.lower||"-∞")} … ${hEscape(frame.path?.bounds?.upper||"+∞")} · sucesor: ${hEscape(frame.path?.successor??"—")}<br>Retorno: ${frame.return_propagation?.active?"activo":"sin retorno en esta instrucción"}<br>Reconexión del retorno: ${frame.return_propagation?.reconnects_subtree?"sí":"no"}`;}
+  if(relations){const arr=frame.array||{};relations.innerHTML=frame.structure==="binary_heap"?`${hText("A[i] activo:", "Active A[i]:")} ${hEscape(arr.active_index??"—")}${hText(" · padre: ", " · parent: ")}${hEscape(arr.parent_index??"—")}${hText(" · hijos: ", " · children: ")}${hEscape((arr.child_indices||[]).join(", ")||"—")}<br><strong>${hText("El heap no es un ABB ni un arreglo totalmente ordenado:", "The heap is not a BST or a fully sorted array:")}</strong>${hText(" solo garantiza prioridad padre-hijos.", " it only guarantees parent–child priority.")}`:`${hText("Límites:", "Bounds:")} ${hEscape(frame.path?.bounds?.lower||"-∞")} … ${hEscape(frame.path?.bounds?.upper||"+∞")}${hText(" · sucesor: ", " · successor: ")}${hEscape(frame.path?.successor??"—")}<br>${hText("Retorno:", "Return:")} ${frame.return_propagation?.active?hText("activo", "active"):hText("sin retorno en esta instrucción", "no return in this instruction")}<br>${hText("Reconexión del retorno:","Reconnect the returned subtree:")} ${frame.return_propagation?.reconnects_subtree?hText("sí", "yes"):"no"}`;}
 }
 
 function hEscape(value) {
@@ -239,7 +270,7 @@ function renderHierPrintfConsole(consoleEl, lines, fallbackText) {
   consoleEl.dataset.consoleCopy = safeLines.join("\n");
   const html = safeLines.length
     ? safeLines.map((line) => `<div class="console-line">${hEscape(line)}</div>`).join("")
-    : `<div class="console-line muted">${hEscape(fallbackText || "(sin salida printf en esta ruta)")}</div>`;
+    : `<div class="console-line muted">${hEscape(fallbackText || hText("(sin salida printf en esta ruta)", "(no printf output on this path)"))}</div>`;
   consoleEl.innerHTML = html;
   consoleEl.scrollTop = consoleEl.scrollHeight;
 }
@@ -413,7 +444,7 @@ function buildOperationInputs(operation, container) {
   operation.inputs.forEach((field) => {
     const wrap = document.createElement("div");
     const label = document.createElement("label");
-    label.textContent = field.label;
+    label.textContent = field.name === "value" ? hText("Valor","Value") : hOrigin(field.label);
     label.setAttribute("for", `h-field-${field.name}`);
 
     const input = document.createElement("input");
@@ -1306,18 +1337,18 @@ function rotationHintText(rotationHint) {
   const child = String(rotationHint.child || "");
 
   if (type === "LL") {
-    return `Rotación AVL LL: rotación a la derecha en ${pivot}.`;
+    return hText(`Rotación AVL LL: rotación a la derecha en ${pivot}.`,`AVL LL rotation: rotate right at ${pivot}.`);
   }
   if (type === "RR") {
-    return `Rotación AVL RR: rotación a la izquierda en ${pivot}.`;
+    return hText(`Rotación AVL RR: rotación a la izquierda en ${pivot}.`,`AVL RR rotation: rotate left at ${pivot}.`);
   }
   if (type === "LR") {
-    return `Rotación AVL LR: izquierda en ${child} y luego derecha en ${pivot}.`;
+    return hText(`Rotación AVL LR: izquierda en ${child} y luego derecha en ${pivot}.`,`AVL LR rotation: rotate left at ${child}, then right at ${pivot}.`);
   }
   if (type === "RL") {
-    return `Rotación AVL RL: derecha en ${child} y luego izquierda en ${pivot}.`;
+    return hText(`Rotación AVL RL: derecha en ${child} y luego izquierda en ${pivot}.`,`AVL RL rotation: rotate right at ${child}, then left at ${pivot}.`);
   }
-  return "Rotación AVL detectada.";
+  return hText("Rotación AVL detectada.","AVL rotation detected.");
 }
 
 function buildNullLeafVisuals(nodes, options = {}) {
@@ -1365,7 +1396,7 @@ function buildNullLeafVisuals(nodes, options = {}) {
 
 function drawTreeSvgFromNodes(nodes, options = {}) {
   if (!nodes.length) {
-    return "<p class=\"viz-empty\">Estructura vacía.</p>";
+    return hText("<p class=\"viz-empty\">Estructura vacía.</p>","<p class=\"viz-empty\">Empty structure.</p>");
   }
 
   const nodeMap = new Map(nodes.map((node) => [node.key, node]));
@@ -1438,7 +1469,7 @@ function drawTreeSvgFromNodes(nodes, options = {}) {
     svg += `<circle cx="${node.x + offsetX}" cy="${node.y}" r="24" class="${nodeClass}"${options.avlInsertionMemory ? ` data-avl-svg-node="${hEscape(node.id)}" data-avl-svg-status="${node.status}" data-avl-svg-parent="${hEscape(node.parentReference)}" data-avl-svg-fe="${hEscape(node.balanceFactor)}"${node.status==='detached'?' stroke-dasharray="4 3"':''}` : ""}${options.rbtClearMemory ? ` data-rbt-svg-node="${hEscape(node.id)}" data-rbt-svg-parent="${hEscape(node.parentReference)}" data-rbt-svg-color="${hEscape(node.color)}" data-rbt-svg-initialized="${node.initialized ?? 31}"${node.initialized!==undefined&&node.initialized!==31?' stroke-dasharray="4 3"':''}` : ""}${options.queryMemory ? ` data-heap-tree-index="${hEscape(node.key.replace("idx-", ""))}"` : ""}${options.insertMemory ? ` data-heap-tree-owner="${hEscape(options.memoryOwner)}"` : ""} />`;
     svg += `<text x="${node.x + offsetX}" y="${node.y + 6}" text-anchor="middle" class="viz-tree-text">${hEscape(node.value)}</text>`;
 
-    if (options.rbtClearMemory && options.rbtInsertMemory) svg += `<text x="${node.x+offsetX}" y="${node.y+44}" text-anchor="middle" data-rbt-svg-reference="${node.id}">${hEscape(node.id)}; color:${hEscape(({BLACK:"negro",RED:"rojo"})[node.color] || node.color)}</text>`;
+    if (options.rbtClearMemory && options.rbtInsertMemory) svg += `<text x="${node.x+offsetX}" y="${node.y+44}" text-anchor="middle" data-rbt-svg-reference="${node.id}">${hEscape(node.id)}; color:${hEscape(({BLACK:hText("negro","black"),RED:hText("rojo","red")})[node.color] || node.color)}</text>`;
     if (options.avlInsertionMemory) svg += `<rect x="${node.x+offsetX-72}" y="${node.y+28}" width="144" height="40" rx="4" fill="var(--card-bg, white)" /><text x="${node.x+offsetX}" y="${node.y+44}" text-anchor="middle" data-avl-svg-reference="${node.id}">${node.id}; padre:${hEscape(node.parentReference)}</text>`;
     if (options.showBalanceFactor) {
       const feClass = node.balanceFactor >= -1 && node.balanceFactor <= 1 ? "viz-tree-fe ok" : "viz-tree-fe bad";
@@ -1527,7 +1558,7 @@ function renderTreeTransitionSvg(transitionData, options = {}) {
   });
 
   if (!interpolatedNodes.length) {
-    return "<p class=\"viz-empty\">Estructura vacía.</p>";
+    return hText("<p class=\"viz-empty\">Estructura vacía.</p>","<p class=\"viz-empty\">Empty structure.</p>");
   }
 
   const nodeMap = new Map(interpolatedNodes.map((node) => [node.key, node]));
@@ -1798,15 +1829,15 @@ function formatHierResult(lastExecution) {
 
   const result = lastExecution.result;
   if (Array.isArray(result)) {
-    return `<p><strong>Resultado:</strong> ${hEscape(result.join(" -> "))}</p>`;
+    return `<p class="hier-current-result"><strong>${hText("Resultado:","Result:")}</strong> ${hEscape(result.join(" -> "))}</p>`;
   }
   if (typeof result === "boolean") {
-    return `<p><strong>Resultado:</strong> ${result ? "Verdadero" : "Falso"}</p>`;
+    return `<p class="hier-current-result"><strong>${hText("Resultado:","Result:")}</strong> ${result ? hText("Verdadero","True") : hText("Falso","False")}</p>`;
   }
   if (result === null) {
     return "";
   }
-  return `<p><strong>Resultado:</strong> ${hEscape(JSON.stringify(result))}</p>`;
+  return `<p class="hier-current-result"><strong>${hText("Resultado:","Result:")}</strong> ${hEscape(JSON.stringify(result))}</p>`;
 }
 
 function layoutHierMemoryGraph(state) {
@@ -1870,19 +1901,19 @@ function renderHierState(
     rotationHint: rotationVisualHint,
   };
 
-  let html = `<div class="viz-canvas${modelId === "binary_heap" ? " heap-classroom-canvas" : ""}${(state.abb_traversal_model || state.abb_read_model) ? " abb-traversal-canvas" : ""}"><div class="viz-meta"><strong>${hEscape(state.title)}</strong> | Tamaño: ${hEscape(state.size ?? 0)}</div>`;
+  let html = `<div class="viz-canvas${modelId === "binary_heap" ? " heap-classroom-canvas" : ""}${(state.abb_traversal_model || state.abb_read_model) ? " abb-traversal-canvas" : ""}"><div class="viz-meta"><strong>${hEscape(hStructure(modelId,state.title))}</strong> | ${hText("Tamaño","Size")}: ${hEscape(state.size ?? 0)}</div>`;
 
-  if ((state.abb_validate_model || state.avl_validate_model) && state.wrapper_result === null) html += "<p data-abb-validation-pending>Validación pendiente: aún no retorna el llamador.</p>";
-  if (state.rbt_validate_model) html += `<p data-rbt-validator-contract>${hEscape(state.validator_contract)}; resultado: ${state.wrapper_result === null ? "pendiente" : state.wrapper_result ? "correcto" : "incorrecto"}</p>`;
-  if (state.avl_validate_model && typeof state.height_balance_result === "boolean") html += `<p data-avl-height-result>Equilibrio por alturas (C): ${state.height_balance_result ? "correcto" : "incorrecto"}. No comprueba orden ABB ni FE almacenado.</p>`;
-  if (state.avl_validate_model && state.wrapper_result !== null) html += `<p data-avl-backend-validation>Validación backend (orden y equilibrio): ${state.backend_validation ? "OK" : "ERROR"}</p>`;
+  if ((state.abb_validate_model || state.avl_validate_model) && state.wrapper_result === null) html += `<p data-abb-validation-pending>${hText("Validación pendiente: aún no retorna el llamador.","Validation pending: the caller has not returned.")}</p>`;
+  if (state.rbt_validate_model) html += `<p data-rbt-validator-contract>${hTechnicalOrigin(state.validator_contract)}${hText("; resultado:","; result:")} ${state.wrapper_result === null ? hText("pendiente", "pending") : state.wrapper_result ? hText("correcto","valid") : hText("incorrecto","invalid")}</p>`;
+  if (state.avl_validate_model && typeof state.height_balance_result === "boolean") html += `<p data-avl-height-result>${hText("Equilibrio por alturas (C): ","Height balance (C): ")}${state.height_balance_result ? hText("correcto","valid") : hText("incorrecto","invalid")}. ${hText("No comprueba orden ABB ni FE almacenado.","This does not check BST order or the stored balance factor.")}</p>`;
+  if (state.avl_validate_model && state.wrapper_result !== null) html += `<p data-avl-backend-validation>${hText("Validación backend (orden y equilibrio):","Backend validation (order and balance):")} ${state.backend_validation ? "OK" : "ERROR"}</p>`;
   if (typeof state.validation === "boolean") {
-    html += `<div class="viz-validation">${modelId === "red_black" ? "Validar reglas RN y enlaces" : "Validación"}: ${state.validation ? "OK" : "ERROR"}</div>`;
+    html += `<div class="viz-validation">${modelId === "red_black" ? hText("Validar reglas RN y enlaces","Validate red–black rules and links") : hText("Validación","Validation")}: ${state.validation ? "OK" : "ERROR"}</div>`;
   }
   if (modelId === "avl") {
-    html += "<div class=\"viz-meta\">Regla AVL: cada nodo debe tener fe en {-1, 0, 1}.</div>";
+    html += `<div class="viz-meta">${hText("Regla AVL: cada nodo debe tener fe en {-1, 0, 1}.","AVL rule: every node must have a balance factor of −1, 0, or 1.")}</div>`;
     if (compareState && compareState.rotationMessage) {
-      html += `<div class="viz-rotation-live">${hEscape(compareState.rotationMessage)}</div>`;
+      html += `<div class="viz-rotation-live">${hEscape(hOrigin(compareState.rotationMessage))}</div>`;
     }
     const rotationText = rotationHintText(rotationTextHint);
     if (rotationText) {
@@ -1890,11 +1921,11 @@ function renderHierState(
     }
   }
   if (modelId === "red_black") {
-    html += "<div class=\"viz-meta\">RN: raíz negra; rojos separados; altura negra igual.</div>";
+    html += `<div class="viz-meta">${hText("RN: raíz negra; rojos separados; altura negra igual.","Red–black rules: black root, no consecutive red nodes, equal black height.")}</div>`;
     if (compareState && Array.isArray(compareState.rnEvents) && compareState.rnEvents.length) {
-      html += "<div class=\"viz-sim-note\"><strong>Cambios por reglas RN:</strong><ul>";
+      html += `<div class="viz-sim-note"><strong>${hText("Cambios por reglas RN:","Changes required by red–black rules:")}</strong><ul>`;
       compareState.rnEvents.forEach((eventText) => {
-        html += `<li>${hEscape(eventText)}</li>`;
+        html += `<li>${hTechnicalOrigin(eventText)}</li>`;
       });
       html += "</ul></div>";
     }
@@ -1921,27 +1952,27 @@ function renderHierState(
       activeKeys: (heapFrame.activeIndices || []).map((index) => `idx-${index}`),
     } : treeOptions.compareState;
     const insertSuspended = Boolean(state.heap_insert_model && state.heap_data_reference.startsWith("indeterminado"));
-    if (state.heap_extract_model) html += `<details class="hier-diagram-note"><summary>Arreglo y árbol: estado de esta instrucción</summary><p data-heap-extract-views>Ambas vistas siguen el prefijo lógico de A1: cantidad C ${state.size}. La memoria conserva ${state.heap_written} celdas observadas, incluida la cola fuera de cantidad. Capacidad ${state.capacity}; extraer no libera ni reduce el buffer.</p></details>`;
-    if (state.heap_insert_model) html += `<details class="hier-diagram-note"><summary>Arreglo y árbol: estado de esta instrucción</summary><p data-heap-insert-views>Ambas vistas siguen las celdas escritas de ${hEscape(state.heap_data_reference)}, no afirman cantidad futura. Cantidad C: ${state.size}; celdas escritas: ${state.heap_written}. ${state.heap_pending_index!==null?`<span data-heap-insert-pending="${state.heap_pending_index}">datos[${state.heap_pending_index}] escrito, aún fuera de cantidad hasta m-&gt;cantidad++.</span>`:""}</p></details>`;
-    html += "<h4>Representación en arreglo</h4>";
-    html += insertSuspended ? "<p data-heap-drawing-suspended>Lectura de datos suspendida hasta publicar el nuevo buffer; no es un heap vacío.</p>" : renderHeapArrayFrame(heapArray, heapFrame);
+    if (state.heap_extract_model) html += `<details class="hier-diagram-note"><summary>${hText("Arreglo y árbol: estado de esta instrucción","Array and tree: current instruction state")}</summary><p data-heap-extract-views>${hText(`Ambas vistas siguen el prefijo lógico de A1: cantidad C ${state.size}. La memoria conserva ${state.heap_written} celdas observadas, incluida la cola fuera de cantidad. Capacidad ${state.capacity}; extraer no libera ni reduce el buffer.`, `Both views follow the logical prefix of A1: C count ${state.size}. Memory retains ${state.heap_written} observed cells, including the tail beyond the count. Capacity ${state.capacity}; extraction does not free or shrink the buffer.`)}</p></details>`;
+    if (state.heap_insert_model) html += `<details class="hier-diagram-note"><summary>${hText("Arreglo y árbol: estado de esta instrucción","Array and tree: current instruction state")}</summary><p data-heap-insert-views>${hText(`Ambas vistas siguen las celdas escritas de ${hEscape(state.heap_data_reference)}, no afirman cantidad futura. Cantidad C: ${state.size}; celdas escritas: ${state.heap_written}.`, `Both views track written cells in ${hEscape(hOrigin(state.heap_data_reference))}; they do not assume a future count. C count: ${state.size}; written cells: ${state.heap_written}.`)} ${state.heap_pending_index!==null?`<span data-heap-insert-pending="${state.heap_pending_index}">${hText(`datos[${state.heap_pending_index}] escrito, aún fuera de cantidad hasta m-&gt;cantidad++.`, `datos[${state.heap_pending_index}] is written but remains outside the logical count until m-&gt;cantidad++.`)}</span>`:""}</p></details>`;
+    html += `<h4>${hText("Representación en arreglo","Array representation")}</h4>`;
+    html += insertSuspended ? `<p data-heap-drawing-suspended>${hText("Lectura de datos suspendida hasta publicar el nuevo buffer; no es un heap vacío.", "Reading data is suspended until the new buffer is published. This does not mean the heap is empty.")}</p>` : renderHeapArrayFrame(heapArray, heapFrame);
     if (heapFrame && heapFrame.note) {
-      html += `<p class="viz-sim-note">${hEscape(heapFrame.note)}</p>`;
+      html += `<p class="viz-sim-note">${hTechnicalOrigin(heapFrame.note)}</p>`;
     }
-    html += "<h4>Representación en árbol</h4>";
-    html += insertSuspended ? "<p data-heap-drawing-suspended>Árbol suspendido: el puntero previo terminó su vida; el temporal nuevo aparece en memoria.</p>" : transitionData
+    html += `<h4>${hText("Representación en árbol","Tree representation")}</h4>`;
+    html += insertSuspended ? `<p data-heap-drawing-suspended>${hText("Árbol suspendido: el puntero previo terminó su vida; el temporal nuevo aparece en memoria.", "Tree display suspended: the previous pointer lifetime ended. The temporary replacement appears in memory.")}</p>` : transitionData
       ? renderTreeTransitionSvg(transitionData, { ...treeOptions, compareState: heapCompareState })
       : drawTreeSvgFromNodes(flattenTree(heapRoot), { ...treeOptions, compareState: heapCompareState });
   } else {
     if (state.rbt_clear_model || state.rbt_insert_model || state.rbt_delete_model || state.rbt_validation_graph) {
       const memoryGraph = layoutHierMemoryGraph(state); const graph = memoryGraph.graph;
-      html += '<details class="hier-diagram-note"><summary>Reservas y enlaces observados; no certifica RN.</summary>' + (state.rbt_insert_model ? '<p data-rbt-insert-graph>Reservas vivas: '+hEscape(state.heap_count)+'; alcanzables en la proyección: '+hEscape(state.reachable_count)+'. Identidades y campos C escritos; sin inicializar no significa cero. Las rotaciones pueden tener enlaces/ciclos transitorios. NULL es un enlace realmente NULL, no una reserva NIL. No se certifica aquí un rojo-negro final.</p>' : '<p data-rbt-clear-graph>Reservas vivas y colores registrados. NULL representa solo un enlace realmente NULL; no es una reserva NIL. Los enlaces inutilizables conservan su identidad histórica en las tarjetas. La proyección parcial no certifica un árbol rojo-negro completo.</p>') + '</details>';
-      html += `<div class="hier-memory-projection">${hEscape(memoryGraph.label)}${memoryGraph.detached.length ? ` Reservas aparte: ${hEscape(memoryGraph.detached.join(", "))}.` : ""}</div>`;
+      html += '<details class="hier-diagram-note"><summary>' + hText("Reservas y enlaces observados; no certifica RN.","Observed allocations and links; this does not certify a red–black tree.") + '</summary>' + (state.rbt_insert_model ? '<p data-rbt-insert-graph>' + hText(`Reservas vivas: ${hEscape(state.heap_count)}; alcanzables en la proyección: ${hEscape(state.reachable_count)}. Identidades y campos C escritos; sin inicializar no significa cero. Las rotaciones pueden tener enlaces/ciclos transitorios. NULL es un enlace realmente NULL, no una reserva NIL. No se certifica aquí un rojo-negro final.`, `Live allocations: ${hEscape(state.heap_count)}; reachable in this view: ${hEscape(state.reachable_count)}. These are identities and written C fields; uninitialized does not mean zero. Rotations may produce temporary links or cycles. NULL is a real NULL link, not a NIL allocation. This view does not certify a completed red–black tree.`) + '</p>' : '<p data-rbt-clear-graph>' + hText("Reservas vivas y colores registrados. NULL representa solo un enlace realmente NULL; no es una reserva NIL. Los enlaces inutilizables conservan su identidad histórica en las tarjetas. La proyección parcial no certifica un árbol rojo-negro completo.","Live allocations and recorded colors. NULL denotes a real NULL link, not a NIL allocation. Unusable links retain their historical identity in the cards. A partial view does not certify a complete red–black tree.") + '</p>') + '</details>';
+      html += `<div class="hier-memory-projection">${hEscape(hOrigin(memoryGraph.label))}${memoryGraph.detached.length ? ` ${hText("Reservas aparte","Detached allocations")}: ${hEscape(memoryGraph.detached.join(", "))}.` : ""}</div>`;
       html += drawTreeSvgFromNodes(graph,{...treeOptions,showNullLeaves:false,rbtClearMemory:true,rbtInsertMemory:!!(state.rbt_insert_model||state.rbt_delete_model)});
     } else if (state.avl_insert_model || state.avl_delete_model) {
       const memoryGraph = layoutHierMemoryGraph(state); const graph = memoryGraph.graph;
-      html += '<details class="hier-diagram-note"><summary>Reservas y enlaces observados; no certifica AVL.</summary>' + ('<p data-avl-insert-graph>Reservas vivas e identidades estables, incluso desconectadas. Enlaces y FE observados: la reconexión transitoria no certifica un AVL terminado.</p>') + '</details>';
-      html += `<div class="hier-memory-projection">${hEscape(memoryGraph.label)}${memoryGraph.detached.length ? ` Reservas aparte: ${hEscape(memoryGraph.detached.join(", "))}.` : ""}</div>`;
+      html += '<details class="hier-diagram-note"><summary>' + hText("Reservas y enlaces observados; no certifica AVL.","Observed allocations and links; this does not certify an AVL tree.") + '</summary><p data-avl-insert-graph>' + hText("Reservas vivas e identidades estables, incluso desconectadas. Enlaces y FE observados: la reconexión transitoria no certifica un AVL terminado.","Live allocations have stable identities, including detached ones. These are the observed links and balance factors; a transient reconnection does not certify a complete AVL tree.") + '</p></details>';
+      html += `<div class="hier-memory-projection">${hEscape(hOrigin(memoryGraph.label))}${memoryGraph.detached.length ? ` ${hText("Reservas aparte","Detached allocations")}: ${hEscape(memoryGraph.detached.join(", "))}.` : ""}</div>`;
       html += drawTreeSvgFromNodes(graph,{...treeOptions,showNullLeaves:false,avlInsertionMemory:true});
     } else html += transitionData
       ? renderTreeTransitionSvg(transitionData, treeOptions)
@@ -1951,10 +1982,10 @@ function renderHierState(
   const heapMemory = renderHeapQueryMemory(state);
 
   if (state.traversals) {
-    html += "<details class=\"viz-traversals hier-traversal-summary\"><summary>Recorridos de la estructura</summary>";
-    if (!Object.keys(state.traversals).length) html += '<p class="hier-traversal-empty">Durante esta traza no se calcula un recorrido de los enlaces transitorios. El recorrido estará disponible al terminar.</p>';
+    html += `<details class=\"viz-traversals hier-traversal-summary\"><summary>${hText("Recorridos de la estructura","Structure traversals")}</summary>`;
+    if (!Object.keys(state.traversals).length) html += `<p class="hier-traversal-empty">${hText("Durante esta traza no se calcula un recorrido de los enlaces transitorios. El recorrido estará disponible al terminar.", "Transient links are not traversed during this trace. The traversal is available at the end.")}</p>`;
     Object.keys(state.traversals).forEach((name) => {
-      html += `<p><strong>${hEscape(name)}:</strong> ${hEscape(JSON.stringify(state.traversals[name]))}</p>`;
+      html += `<p><strong>${hEscape(hOperation(name,name))}:</strong> ${hEscape(JSON.stringify(state.traversals[name]))}</p>`;
     });
     html += "</details>";
     const lastResult = state.rbt_read_model ? "" : state.avl_validate_model ? "" : (state.abb_validate_model || state.avl_validate_model) && state.wrapper_result === null ? "" : formatHierResult(lastExecution);
@@ -1969,41 +2000,41 @@ function renderHierState(
     const liveIds = new Set(memoryNodes.map(node => node.id));
     const focusId = [...(state.tree_frames || [])].reverse().flatMap(frame => Object.values({...frame.parameters, ...frame.locals})).find(target => liveIds.has(target));
     const displayNodes = [...memoryNodes].sort((a, b) => Number(b.id === focusId) - Number(a.id === focusId));
-    const fields = (node) => `<span>valor: <strong>${hEscape(node.value)}</strong></span> · <span>izquierdo: <code>${hEscape(node.left)}</code></span> · <span>derecho: <code>${hEscape(node.right)}</code></span>`;
-    html += `<section class="abb-instruction-memory"><p data-abb-head="${hEscape(state.head)}"><strong>Raíz del llamador:</strong> ${hEscape(state.head)}</p><p>Identidades simbólicas, no direcciones reales.</p>`;
-    const callerDetail = state.caller_frame ? state.caller_frame.description ? `<div data-abb-caller><code>${hEscape(state.caller_frame.function)}</code>: ${hEscape(state.caller_frame.description)}</div>` : `<div data-abb-caller><code>ejecutar_insercion</code>: arbol (ABBNodo **) → &amp;raiz; *arbol → ${hEscape(state.head)}</div>` : "";
-    const frameDetails = (state.tree_frames || []).map((f,i,all) => `<div class="hier-stack-frame" data-abb-frame="${hEscape(f.id)}" data-abb-depth="${f.depth}"><strong>${hEscape(f.function)}#${hEscape(f.id)}</strong> · ${i===all.length-1?"activo":"suspendido"}<br>${Object.entries({...f.parameters,...f.locals}).map(([name,target])=>`<span data-abb-alias="${name}" data-abb-alias-frame="${f.id}" data-abb-alias-type="${(state.rbt_delete_model?['key','es_izq']:['valor','x','altIzq','altDer','bhIzq','bhDer','fe','hay_minimo','minimo','hay_maximo','maximo','tmp','feL','feR','dato','key','es_izq','tieneMin','minimo','tieneMax','maximo']).includes(name)?'int':state.rbt_delete_model&&name==='y_color_original'?'char':((state.avl_insert_model && ['raiz','r'].includes(name)) || (state.avl_delete_model && (name==='r' || (name==='raiz' && ['avl_eliminar','rebalancearTrasEliminar'].includes(f.function)))))?'AVL *':(state.rbt_insert_model||state.rbt_delete_model)&&['arbol','r','root'].includes(name)?'RBT *':state.rbt_read_model?'RBT':state.avl_read_model?'AVL':'ABBNodo *'}" data-abb-alias-target="${hEscape(target)}" data-abb-alias-usable="${(state.rbt_clear_model||state.rbt_delete_model) ? !String(target).includes("valor indeterminado") : !state.avl_delete_model || !(state.freed_nodes||[]).some(n=>n.id===target)}">${name} (${(state.rbt_delete_model?['key','es_izq']:['valor','x','altIzq','altDer','bhIzq','bhDer','fe','hay_minimo','minimo','hay_maximo','maximo','tmp','feL','feR','dato','key','es_izq','tieneMin','minimo','tieneMax','maximo']).includes(name)?'int':state.rbt_delete_model&&name==='y_color_original'?'char':((state.avl_insert_model && ['raiz','r'].includes(name)) || (state.avl_delete_model && (name==='r' || (name==='raiz' && ['avl_eliminar','rebalancearTrasEliminar'].includes(f.function)))))?'AVL *':(state.rbt_insert_model||state.rbt_delete_model)&&['arbol','r','root'].includes(name)?'RBT *':state.rbt_read_model?'RBT':state.avl_read_model?'AVL':'ABBNodo *'}) → ${hEscape(target)}${state.avl_delete_model && (state.freed_nodes||[]).some(n=>n.id===target)?" (vida terminada; no desreferenciar)":""}</span>`).join('<br>')}${f.expression?`<p data-abb-expression-frame="${f.id}">Operandos de expresión (no variables C): izquierdo = ${hEscape(f.expression.left)}; derecho = ${hEscape(f.expression.right)}. Orden elegido: ${hEscape(state.operand_evaluation_order)}; C permite otro orden.</p>`:''}</div>`).join('');
-    const retiredNote = (state.abb_clear_model || state.abb_delete_model || state.avl_delete_model || state.rbt_delete_model) ? '<p>El SVG representa reservas vivas. Enlaces a reservas terminadas son identidades históricas inutilizables; esto no asigna NULL en C.</p>' : '';
+    const fields = (node) => `<span>${hText("valor: ","value: ")}<strong>${hEscape(node.value)}</strong></span> · <span>${hText("izquierdo: ","left: ")}<code>${hEscape(node.left)}</code></span> · <span>${hText("derecho: ","right: ")}<code>${hEscape(node.right)}</code></span>`;
+    html += `<section class="abb-instruction-memory"><p data-abb-head="${hEscape(state.head)}"><strong>${hText("Raíz del llamador:","Caller root:")}</strong> ${hEscape(state.head)}</p><p>${hText("Identidades simbólicas, no direcciones reales.","Symbolic identities, not real addresses.")}</p>`;
+    const callerDetail = state.caller_frame ? state.caller_frame.description ? `<div data-abb-caller><code>${hEscape(state.caller_frame.function)}</code>: ${hTechnicalOrigin(state.caller_frame.description)}</div>` : `<div data-abb-caller><code>ejecutar_insercion</code>: arbol (ABBNodo **) → &amp;raiz; *arbol → ${hEscape(state.head)}</div>` : "";
+    const frameDetails = (state.tree_frames || []).map((f,i,all) => `<div class="hier-stack-frame" data-abb-frame="${hEscape(f.id)}" data-abb-depth="${f.depth}"><strong>${hEscape(f.function)}#${hEscape(f.id)}</strong> · ${i===all.length-1?hText("activo", "active"):hText("suspendido","suspended")}<br>${Object.entries({...f.parameters,...f.locals}).map(([name,target])=>`<span data-abb-alias="${name}" data-abb-alias-frame="${f.id}" data-abb-alias-type="${(state.rbt_delete_model?['key','es_izq']:['valor','x','altIzq','altDer','bhIzq','bhDer','fe','hay_minimo','minimo','hay_maximo','maximo','tmp','feL','feR','dato','key','es_izq','tieneMin','minimo','tieneMax','maximo']).includes(name)?'int':state.rbt_delete_model&&name==='y_color_original'?'char':((state.avl_insert_model && ['raiz','r'].includes(name)) || (state.avl_delete_model && (name==='r' || (name==='raiz' && ['avl_eliminar','rebalancearTrasEliminar'].includes(f.function)))))?'AVL *':(state.rbt_insert_model||state.rbt_delete_model)&&['arbol','r','root'].includes(name)?'RBT *':state.rbt_read_model?'RBT':state.avl_read_model?'AVL':'ABBNodo *'}" data-abb-alias-target="${hEscape(target)}" data-abb-alias-usable="${(state.rbt_clear_model||state.rbt_delete_model) ? !String(target).includes("valor indeterminado") : !state.avl_delete_model || !(state.freed_nodes||[]).some(n=>n.id===target)}">${name} (${(state.rbt_delete_model?['key','es_izq']:['valor','x','altIzq','altDer','bhIzq','bhDer','fe','hay_minimo','minimo','hay_maximo','maximo','tmp','feL','feR','dato','key','es_izq','tieneMin','minimo','tieneMax','maximo']).includes(name)?'int':state.rbt_delete_model&&name==='y_color_original'?'char':((state.avl_insert_model && ['raiz','r'].includes(name)) || (state.avl_delete_model && (name==='r' || (name==='raiz' && ['avl_eliminar','rebalancearTrasEliminar'].includes(f.function)))))?'AVL *':(state.rbt_insert_model||state.rbt_delete_model)&&['arbol','r','root'].includes(name)?'RBT *':state.rbt_read_model?'RBT':state.avl_read_model?'AVL':'ABBNodo *'}) → ${hEscape(target)}${state.avl_delete_model && (state.freed_nodes||[]).some(n=>n.id===target)?hText(" (vida terminada; no desreferenciar)"," (lifetime ended; do not dereference)"):""}</span>`).join('<br>')}${f.expression?`<p data-abb-expression-frame="${f.id}">${hText(`Operandos de expresión (no variables C): izquierdo = ${hEscape(f.expression.left)}; derecho = ${hEscape(f.expression.right)}. Orden elegido: ${hEscape(state.operand_evaluation_order)}; C permite otro orden.`, `Expression operands (not C variables): left = ${hEscape(f.expression.left)}; right = ${hEscape(f.expression.right)}. Chosen order: ${hEscape(hOrigin(state.operand_evaluation_order))}; C allows another order.`)}</p>`:''}</div>`).join('');
+    const retiredNote = (state.abb_clear_model || state.abb_delete_model || state.avl_delete_model || state.rbt_delete_model) ? `<p>${hText("El SVG representa reservas vivas. Enlaces a reservas terminadas son identidades históricas inutilizables; esto no asigna NULL en C.", "The SVG represents live allocations. Links to ended allocations are unusable historical identities; this does not assign NULL in C.")}</p>` : '';
     if (state.avl_extreme_model) html += `<p data-avl-output data-avl-output-initialized="${state.caller_output.initialized}" data-avl-output-value="${state.caller_output.initialized?hEscape(state.caller_output.value):'sin inicializar'}">salida (int del llamador): ${state.caller_output.initialized?hEscape(state.caller_output.value):'sin inicializar'}; no es una reserva AVL.</p>`;
-    html += '<h4>Reservas vivas y sus enlaces</h4>' + displayNodes.map(node => `<div class="hier-stack-frame${node.id === focusId ? " is-current-memory" : ""}" data-abb-node="${node.id}" data-abb-status="${node.status}" data-abb-value="${hEscape(node.value)}" data-abb-left="${hEscape(node.left)}" data-abb-right="${hEscape(node.right)}"><strong>${node.id}</strong> · ${node.status==='linked'?'alcanzable desde la raíz':'desconectado, aún vivo'}<br>${fields(node)}${state.rbt_read_model?` | padre: <code>${hEscape(node.parent)}</code> | color: ${hEscape(({BLACK:"negro",RED:"rojo"})[node.color] || node.color)}`:state.avl_read_model?` · padre: <code>${hEscape(node.parent)}</code> · FE: ${hEscape(node.balance_factor)}`:""}</div>`).join('') + `<details class="hier-memory-call-detail"><summary>Pila de llamadas: ${(state.tree_frames || []).length} marco(s)</summary>${callerDetail}${frameDetails}${retiredNote}</details></section>`;
+    html += `<h4>${hText("Reservas vivas y sus enlaces","Live allocations and their links")}</h4>` + displayNodes.map(node => `<div class="hier-stack-frame${node.id === focusId ? " is-current-memory" : ""}" data-abb-node="${node.id}" data-abb-status="${node.status}" data-abb-value="${hEscape(node.value)}" data-abb-left="${hEscape(node.left)}" data-abb-right="${hEscape(node.right)}"><strong>${node.id}</strong> · ${node.status==='linked'?hText(hText("alcanzable desde la raíz","reachable from the root"),"reachable from the root"):hText(hText("desconectado, aún vivo","detached, still live"),"detached, still live")}<br>${fields(node)}${state.rbt_read_model?` | padre: <code>${hEscape(node.parent)}</code> | color: ${hEscape(({BLACK:hText("negro","black"),RED:hText("rojo","red")})[node.color] || node.color)}`:state.avl_read_model?`${hText(" · padre: "," · parent: ")}<code>${hEscape(node.parent)}</code>${hText(" · FE: "," · BF: ")}${hEscape(node.balance_factor)}`:""}</div>`).join('') + `<details class="hier-memory-call-detail"><summary>${hText("Pila de llamadas:","Call stack:")} ${(state.tree_frames || []).length}${hText(" marco(s)"," frame(s)")}</summary>${callerDetail}${frameDetails}${retiredNote}</details></section>`;
   }
-  if(state.abb_clear_model || state.abb_delete_model || state.avl_delete_model || state.rbt_delete_model) html += `<details class="hier-retired-memory"><summary>Reservas terminadas: ${(state.freed_nodes || []).length} (histórico)</summary>`+(state.freed_nodes||[]).map(n=>`<div data-abb-retired-node="${n.id}" data-abb-retired-value="${n.value}">${hEscape(n.id)}: vida terminada. Valor registrado antes de free: ${hEscape(n.value)}. No es un objeto vivo ni un puntero utilizable.</div>`).join('') + "</details>";
+  if(state.abb_clear_model || state.abb_delete_model || state.avl_delete_model || state.rbt_delete_model) html += `<details class="hier-retired-memory"><summary>${hText("Reservas terminadas:","Ended allocations:")} ${(state.freed_nodes || []).length}${hText(" (histórico)"," (historical)")}</summary>`+(state.freed_nodes||[]).map(n=>`<div data-abb-retired-node="${n.id}" data-abb-retired-value="${n.value}">${hEscape(n.id)}${hText(": vida terminada. Valor registrado antes de free:",": lifetime ended. Value recorded before free:")} ${hEscape(n.value)}. ${hText("No es un objeto vivo ni un puntero utilizable.","This is not a live object or a usable pointer.")}</div>`).join('') + "</details>";
   container.innerHTML = html;
   const memoryDetails = container.querySelector?.(".hier-memory-call-detail");
   if (memoryDetails) memoryDetails.open = memoryDetailsOpen;
 }
 
 function renderHeapClearMemory(state) {
-  let html = `<section class="abb-instruction-memory" data-heap-clear-memory${state.heap_insert_model?" data-heap-insert-memory":""}><h4>Vida de memoria durante ${state.heap_insert_model?"Insertar":state.heap_extract_model?"Extraer raíz":"Limpiar"}</h4><p data-heap-clear-storage data-heap-count="${state.size}" data-heap-capacity="${state.capacity}" data-heap-reference="${hEscape(state.heap_data_reference)}">M1: datos ${hEscape(state.heap_data_reference)}; cantidad ${state.size}; capacidad ${state.capacity}. Identidades simbólicas; nunca leer un buffer liberado.</p>`;
-  if (state.heap_extract_model) html += `<p data-heap-extract-output data-heap-output-initialized="${state.caller_output.initialized}" data-heap-output-value="${state.caller_output.initialized?hEscape(state.caller_output.value):'sin inicializar'}">R1 salida int: ${state.caller_output.initialized?hEscape(state.caller_output.value):'sin inicializar'}; independiente del bool. La memoria A1 permanece viva, incluyendo la cola fuera de cantidad.</p>`;
-  const framesHtml = (state.query_frames || []).map((f,i,all) => `<div class="hier-stack-frame" data-heap-frame="${f.id}" data-heap-function="${hEscape(f.function)}"><strong>${hEscape(f.function)}</strong>: ${i===all.length-1?'activo':'suspendido'}<br>${Object.entries({...f.parameters,...f.locals}).map(([name,value])=>`<span data-heap-local="${name}" data-heap-local-frame="${f.id}" data-heap-local-value="${hEscape(value)}">${name}: ${hEscape(value)}</span>`).join('<br>')}</div>`).join('');
+  let html = `<section class="abb-instruction-memory" data-heap-clear-memory${state.heap_insert_model?" data-heap-insert-memory":""}><h4>${hText("Vida de memoria durante","Memory lifetime during")} ${state.heap_insert_model?hText("Insertar","Insert"):state.heap_extract_model?hText("Extraer raíz","Extract root"):hText("Limpiar","Clear")}</h4><p data-heap-clear-storage data-heap-count="${state.size}" data-heap-capacity="${state.capacity}" data-heap-reference="${hEscape(state.heap_data_reference)}">${hText(`M1: datos ${hEscape(state.heap_data_reference)}; cantidad ${state.size}; capacidad ${state.capacity}. Identidades simbólicas; nunca leer un buffer liberado.`, `M1: datos ${hEscape(hOrigin(state.heap_data_reference))}; count ${state.size}; capacity ${state.capacity}. Symbolic identities; never read a freed buffer.`)}</p>`;
+  if (state.heap_extract_model) html += `<p data-heap-extract-output data-heap-output-initialized="${state.caller_output.initialized}" data-heap-output-value="${state.caller_output.initialized?hEscape(state.caller_output.value):'sin inicializar'}">${hText(`R1 salida int: ${state.caller_output.initialized?hEscape(state.caller_output.value):'sin inicializar'}; independiente del bool. La memoria A1 permanece viva, incluyendo la cola fuera de cantidad.`, `R1 int output: ${state.caller_output.initialized?hEscape(state.caller_output.value):'uninitialized'}; separate from the bool. A1 remains live, including the tail beyond the logical count.`)}</p>`;
+  const framesHtml = (state.query_frames || []).map((f,i,all) => `<div class="hier-stack-frame" data-heap-frame="${f.id}" data-heap-function="${hEscape(f.function)}"><strong>${hEscape(f.function)}</strong>: ${i===all.length-1?hText("activo","active"):hText("suspendido","suspended")}<br>${Object.entries({...f.parameters,...f.locals}).map(([name,value])=>`<span data-heap-local="${name}" data-heap-local-frame="${f.id}" data-heap-local-value="${hEscape(value)}">${name}: ${hEscape(value)}</span>`).join('<br>')}</div>`).join('');
   for (const object of state.heap_allocations || []) {
     if (!object.live) continue;
-    html += `<div data-heap-clear-allocation="${object.id}" data-heap-clear-capacity="${object.capacity}"><strong>${object.id}: buffer vivo, capacidad ${object.capacity}</strong><div class="viz-array-wrap">${object.cells.map(cell=>`<span class="viz-array-chip${state.heap_extract_model && (state.heap_active_indices || []).includes(cell.index)?' sim-active':''}" data-heap-clear-cell="${cell.index}" data-heap-clear-owner="${object.id}" data-heap-initialized="${cell.initialized===null?'desconocido':cell.initialized}" data-heap-value="${cell.initialized===true?hEscape(cell.value):cell.initialized===false?'sin inicializar':'no observado'}">[${cell.index}] ${cell.initialized===true?hEscape(cell.value):cell.initialized===false?'sin inicializar':'no observado'}</span>`).join(' ')}</div></div>`;
+    html += `<div data-heap-clear-allocation="${object.id}" data-heap-clear-capacity="${object.capacity}"><strong>${hText(`${object.id}: buffer vivo, capacidad ${object.capacity}`, `${object.id}: live buffer, capacity ${object.capacity}`)}</strong><div class="viz-array-wrap">${object.cells.map(cell=>`<span class="viz-array-chip${state.heap_extract_model && (state.heap_active_indices || []).includes(cell.index)?' sim-active':''}" data-heap-clear-cell="${cell.index}" data-heap-clear-owner="${object.id}" data-heap-initialized="${cell.initialized===null?'desconocido':cell.initialized}" data-heap-value="${cell.initialized===true?hEscape(cell.value):cell.initialized===false?'sin inicializar':'no observado'}">[${cell.index}] ${cell.initialized===true?hEscape(cell.value):cell.initialized===false?hText("sin inicializar","uninitialized"):hText("no observado","not observed")}</span>`).join(' ')}</div></div>`;
   }
-  for (const object of state.heap_retired || []) html += `<div data-heap-clear-retired="${object.id}"><strong>${object.id}: vida terminada</strong><p>Registro previo a ${state.heap_insert_model?"realloc exitoso":"free"}; no es memoria accesible. No se evalúa el puntero indeterminado.</p>${object.cells.filter(cell=>cell.initialized===true).map(cell=>`<span data-heap-clear-retired-index="${cell.index}" data-heap-retired-value="${hEscape(cell.value)}">[${cell.index}] ${hEscape(cell.value)}</span>`).join(' ')}</div>`;
-  return html+`<details class="hier-memory-call-detail"><summary>Pila de llamadas: ${(state.query_frames || []).length} marco(s)</summary>${framesHtml}</details></section>`;
+  for (const object of state.heap_retired || []) html += `<div data-heap-clear-retired="${object.id}"><strong>${hText(`${object.id}: vida terminada`, `${object.id}: lifetime ended`)}</strong><p>${hText(`Registro previo a ${state.heap_insert_model?"realloc exitoso":"free"}; no es memoria accesible. No se evalúa el puntero indeterminado.`, `Record before ${state.heap_insert_model?"successful realloc":"free"}; this memory is inaccessible. The indeterminate pointer is not evaluated.`)}</p>${object.cells.filter(cell=>cell.initialized===true).map(cell=>`<span data-heap-clear-retired-index="${cell.index}" data-heap-retired-value="${hEscape(cell.value)}">[${cell.index}] ${hEscape(cell.value)}</span>`).join(' ')}</div>`;
+  return html+`<details class="hier-memory-call-detail"><summary>${hText("Pila de llamadas:","Call stack:")} ${(state.query_frames || []).length}${hText(" marco(s)"," frame(s)")}</summary>${framesHtml}</details></section>`;
 }
 
 function renderHeapQueryMemory(state) {
   if (state.heap_clear_model || state.heap_insert_model || state.heap_extract_model) return renderHeapClearMemory(state);
   if (!state.heap_query_model) return "";
-  let html = `<section class="abb-instruction-memory" data-heap-query-memory><h4>Memoria de la consulta</h4><p data-heap-storage="A1" data-heap-count="${state.size}" data-heap-capacity="${state.capacity}">M1: datos apunta a A1; cantidad ${state.size}; capacidad ${state.capacity}. A1 es el arreglo original; B1 es destino independiente. IDs simbólicos.</p>`;
-  if (state.query_operation === "raiz" && state.caller_output) html += `<p data-heap-output data-heap-output-initialized="${state.caller_output.initialized}" data-heap-output-value="${state.caller_output.initialized?hEscape(state.caller_output.value):'sin inicializar'}">salida (int externo): ${state.caller_output.initialized?hEscape(state.caller_output.value):'sin inicializar'}; distinto del bool retornado.</p>`;
-  const framesHtml = (state.query_frames || []).map((f,i,all) => `<div class="hier-stack-frame" data-heap-frame="${f.id}" data-heap-function="${hEscape(f.function)}"><strong>${hEscape(f.function)}</strong>: ${i===all.length-1?'activo':'suspendido'}<br>${Object.entries({...f.parameters,...f.locals}).map(([name,value])=>`<span data-heap-local="${name}" data-heap-local-frame="${f.id}" data-heap-local-value="${hEscape(value)}">${name}: ${hEscape(value)}</span>`).join('<br>')}</div>`).join('');
-  if (state.destination) html += `<div data-heap-destination="B1" data-heap-destination-capacity="${state.destination.capacity}"><strong>B1: destino independiente vivo</strong><div class="viz-array-wrap">${state.destination.cells.map(cell=>`<span class="viz-array-chip${state.active_copy_index===cell.index?' sim-active':''}" data-heap-destination-index="${cell.index}" data-heap-initialized="${cell.initialized}" data-heap-value="${cell.initialized?hEscape(cell.value):'sin inicializar'}">[${cell.index}] ${cell.initialized?hEscape(cell.value):'sin inicializar'}</span>`).join(' ')}</div></div>`;
-  if (state.retired_destination) html += `<div data-heap-retired="B1"><strong>B1: vida terminada</strong><p>Registros anteriores a free; no es memoria viva ni se leen punteros indeterminados.</p>${state.retired_destination.cells.map(cell=>`<span data-heap-retired-index="${cell.index}" data-heap-retired-value="${hEscape(cell.value)}">[${cell.index}] ${hEscape(cell.value)}</span>`).join(' ')}</div>`;
-  return html+`<details class="hier-memory-call-detail"><summary>Pila de llamadas: ${(state.query_frames || []).length} marco(s)</summary>${framesHtml}</details></section>`;
+  let html = `<section class="abb-instruction-memory" data-heap-query-memory><h4>${hText("Memoria de la consulta","Query memory")}</h4><p data-heap-storage="A1" data-heap-count="${state.size}" data-heap-capacity="${state.capacity}">${hText(`M1: datos apunta a A1; cantidad ${state.size}; capacidad ${state.capacity}. A1 es el arreglo original; B1 es destino independiente. IDs simbólicos.`, `M1: datos points to A1; count ${state.size}; capacity ${state.capacity}. A1 is the original array; B1 is a separate destination. IDs are symbolic.`)}</p>`;
+  if (state.query_operation === "raiz" && state.caller_output) html += `<p data-heap-output data-heap-output-initialized="${state.caller_output.initialized}" data-heap-output-value="${state.caller_output.initialized?hEscape(state.caller_output.value):'sin inicializar'}">${hText(`salida (int externo): ${state.caller_output.initialized?hEscape(state.caller_output.value):'sin inicializar'}; distinto del bool retornado.`, `output (external int): ${state.caller_output.initialized?hEscape(state.caller_output.value):'uninitialized'}; distinct from the returned bool.`)}</p>`;
+  const framesHtml = (state.query_frames || []).map((f,i,all) => `<div class="hier-stack-frame" data-heap-frame="${f.id}" data-heap-function="${hEscape(f.function)}"><strong>${hEscape(f.function)}</strong>: ${i===all.length-1?hText("activo","active"):hText("suspendido","suspended")}<br>${Object.entries({...f.parameters,...f.locals}).map(([name,value])=>`<span data-heap-local="${name}" data-heap-local-frame="${f.id}" data-heap-local-value="${hEscape(value)}">${name}: ${hEscape(value)}</span>`).join('<br>')}</div>`).join('');
+  if (state.destination) html += `<div data-heap-destination="B1" data-heap-destination-capacity="${state.destination.capacity}"><strong>${hText("B1: destino independiente vivo","B1: live independent destination")}</strong><div class="viz-array-wrap">${state.destination.cells.map(cell=>`<span class="viz-array-chip${state.active_copy_index===cell.index?' sim-active':''}" data-heap-destination-index="${cell.index}" data-heap-initialized="${cell.initialized}" data-heap-value="${cell.initialized?hEscape(cell.value):'sin inicializar'}">[${cell.index}] ${cell.initialized?hEscape(cell.value):hText("sin inicializar","uninitialized")}</span>`).join(' ')}</div></div>`;
+  if (state.retired_destination) html += `<div data-heap-retired="B1"><strong>${hText("B1: vida terminada","B1: lifetime ended")}</strong><p>${hText("Registros anteriores a free; no es memoria viva ni se leen punteros indeterminados.","Records from before free; memory is not live, and indeterminate pointers are not read.")}</p>${state.retired_destination.cells.map(cell=>`<span data-heap-retired-index="${cell.index}" data-heap-retired-value="${hEscape(cell.value)}">[${cell.index}] ${hEscape(cell.value)}</span>`).join(' ')}</div>`;
+  return html+`<details class="hier-memory-call-detail"><summary>${hText("Pila de llamadas:","Call stack:")} ${(state.query_frames || []).length}${hText(" marco(s)"," frame(s)")}</summary>${framesHtml}</details></section>`;
 }
 
 function showHierMessage(text, success) {
@@ -2011,7 +2042,8 @@ function showHierMessage(text, success) {
   if (!box) {
     return;
   }
-  box.textContent = text || "";
+  hBoundMessages.set(box, { text, success });
+  box.textContent = hResult(text, success) || "";
   box.className = success ? "message ok" : "message error";
 }
 
@@ -2030,11 +2062,12 @@ function updateHierDidacticPanel(model, operationName) {
   const fallback = didactic.default_operation || "Contenido didáctico no disponible para esta operación.";
   const selectedOp = operationName || "";
   const selectedMeta = (model.operations || []).find((item) => item.name === selectedOp);
-  const selectedLabel = selectedMeta ? selectedMeta.label : selectedOp;
+  const selectedLabel = selectedMeta ? hOperation(selectedOp, selectedMeta.label) : selectedOp;
 
   renderHierDidacticCode(recordBox, didactic.record || "Estructura no documentada.", codeTitle);
-  pseudoTitle.textContent = selectedLabel ? `${codeTitle}: ${selectedLabel}` : codeTitle;
-  if (model.id === "avl" && ["maximo", "inorden", "validar"].includes(selectedOp)) pseudoTitle.textContent += " — Auxiliar de la app; incluido en main.c";
+  const shownTitle = /c[oó]digo c/i.test(codeTitle) ? hText(codeTitle, "C code") : hText(codeTitle, "Pseudocode");
+  pseudoTitle.textContent = selectedLabel ? `${shownTitle}: ${selectedLabel}` : shownTitle;
+  if (model.id === "avl" && ["maximo", "inorden", "validar"].includes(selectedOp)) pseudoTitle.textContent += hText(" — Auxiliar de la app; incluido en main.c", " — App helper; included in main.c");
   renderHierDidacticCode(pseudoBox, opMap[selectedOp] || fallback, codeTitle);
   enhanceHierCodeNavigation(null);
 }
@@ -2443,7 +2476,7 @@ function renderHierHistory(history, container, modelId, didactic) {
   }
   container.dataset.rawCode = "";
   if (!history.length) {
-    container.innerHTML = "<li class=\"didactic-history-item empty\">Sin acciones ejecutadas.</li>";
+    container.innerHTML = `<li class="didactic-history-item empty">${hText("Sin acciones ejecutadas","No operations have run")}</li>`;
     return;
   }
 
@@ -2454,7 +2487,7 @@ function renderHierHistory(history, container, modelId, didactic) {
     const codeHtml = buildHierHighlightedCodeHtml(code, codeTitle);
     container.innerHTML = (
       "<li class=\"didactic-history-item history-main-wrap\">" +
-      "<div class=\"didactic-history-head\">Programa principal (main)</div>" +
+      `<div class="didactic-history-head">${hText("Programa principal (main)","Main program (main)")}</div>` +
       `<pre class="didactic-code didactic-history-main">${codeHtml}</pre>` +
       "</li>"
     );
@@ -2500,12 +2533,12 @@ function initHierSimplifiedWorkspace() {
     section.classList.remove("hier-stage");
     const heading = document.createElement("h4");
     heading.id = titleId;
-    heading.textContent = label;
+    hBindText(heading, () => hOrigin(label));
     title.replaceWith(heading);
     const disclosure = document.createElement("details");
     disclosure.className = "hier-learning-disclosure";
     const summary = document.createElement("summary");
-    summary.textContent = label;
+    hBindText(summary, () => hOrigin(label));
     disclosure.append(summary, section);
     understandStage.append(disclosure);
   }
@@ -2523,11 +2556,11 @@ function initHierSimplifiedWorkspace() {
     const controls = document.createElement("div");
     controls.className = "actions";
     controls.setAttribute("role", "group");
-    controls.setAttribute("aria-label", "Navegación manual de la comparación");
+    hBindText(controls, () => hText("Navegación manual de la comparación", "Manual comparison navigation"), "aria-label");
     for (const [id, text] of [["hier-compare-prev", "Paso anterior"], ["hier-compare-next", "Siguiente paso"]]) {
       const button = document.createElement("button");
       button.id = id; button.type = "button"; button.className = "btn secondary";
-      button.textContent = text; button.disabled = true; controls.append(button);
+      hBindText(button, () => hOrigin(text)); button.disabled = true; controls.append(button);
     }
     const position = document.createElement("span");
     position.id = "hier-compare-position-label";
@@ -2536,12 +2569,27 @@ function initHierSimplifiedWorkspace() {
     label.replaceWith(controls);
   }
 
-  if (prepareTitle) prepareTitle.innerHTML = "<span>1</span> Preparar y controlar ejecución";
-  if (visualTitle) visualTitle.innerHTML = "<span>2</span> Visualizar y ejecutar";
+  if (prepareTitle) {
+    prepareTitle.innerHTML = "<span>1</span> <b class='hier-stage-label'></b>";
+    hBindText(prepareTitle.lastElementChild, () => hText("Preparar y controlar ejecución", "Prepare and control execution"));
+  }
+  if (visualTitle) {
+    visualTitle.innerHTML = "<span>2</span> <b class='hier-stage-label'></b>";
+    hBindText(visualTitle.lastElementChild, () => hText("Visualizar y ejecutar", "Visualize and run"));
+  }
   const codeHeading = codeTitle?.closest("section")?.querySelector(".hier-code-toolbar h3");
-  if (codeHeading) codeHeading.innerHTML = "<span>3</span> Relacionar con código";
-  if (understandTitle) understandTitle.innerHTML = "<span>4</span> Comprender";
-  if (reflectTitle) reflectTitle.innerHTML = "<span>5</span> Resultados de ejecución";
+  if (codeHeading) {
+    codeHeading.innerHTML = "<span>3</span> <b class='hier-stage-label'></b>";
+    hBindText(codeHeading.lastElementChild, () => hText("Relacionar con código", "Connect with code"));
+  }
+  if (understandTitle) {
+    understandTitle.innerHTML = "<span>4</span> <b class='hier-stage-label'></b>";
+    hBindText(understandTitle.lastElementChild, () => hText("Comprender", "Understand"));
+  }
+  if (reflectTitle) {
+    reflectTitle.innerHTML = "<span>5</span> <b class='hier-stage-label'></b>";
+    hBindText(reflectTitle.lastElementChild, () => hText("Resultados de ejecución", "Execution results"));
+  }
 
   if (prepareStage && controlStage) {
     prepareStage.classList.add("hier-control-stage");
@@ -2553,9 +2601,9 @@ function initHierSimplifiedWorkspace() {
     const executeButton = hById("hier-sim-play");
     const previousButton = hById("hier-sim-prev");
     const nextButton = hById("hier-sim-step");
-    if (executeButton) executeButton.textContent = "Ejecutar operación";
-    if (nextButton) nextButton.textContent = "Siguiente paso";
-    if (previousButton) previousButton.textContent = "Paso anterior";
+    if (executeButton) hBindText(executeButton, () => hText("Ejecutar operación", "Run operation"));
+    if (nextButton) hBindText(nextButton, () => hText("Siguiente paso", "Next step"));
+    if (previousButton) hBindText(previousButton, () => hText("Paso anterior", "Previous step"));
     if (actions && executeButton && previousButton && nextButton) {
       const stepModeButton = document.createElement("button");
       stepModeButton.id = "hier-step-mode";
@@ -2581,10 +2629,10 @@ function initHierSimplifiedWorkspace() {
     const classroomControls = document.createElement("div");
     classroomControls.className = "hier-classroom-controls";
     classroomControls.setAttribute("role", "group");
-    classroomControls.setAttribute("aria-label", "Controles de ejecución");
+    hBindText(classroomControls, () => hText("Controles de ejecución", "Execution controls"), "aria-label");
     const predictLink = document.createElement("button");
     predictLink.type = "button"; predictLink.id = "hier-open-prediction";
-    predictLink.className = "btn secondary"; predictLink.textContent = "Practicar una predicción";
+    predictLink.className = "btn secondary"; predictLink.textContent = hText("Practicar una predicción", "Practice a prediction");
     predictLink.addEventListener("click", () => {
       const content = hById("hier-understand-content");
       if (content?.hidden) hById("hier-understand-toggle")?.click();
@@ -2614,13 +2662,13 @@ function initHierSimplifiedWorkspace() {
     button.id = contentId.replace("-content", "-toggle");
     button.type = "button";
     button.className = "btn secondary hier-panel-toggle";
-    button.textContent = "Mostrar";
+    hBindText(button, () => content.hidden ? hText("Mostrar","Show") : hText("Ocultar","Hide"));
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-controls", contentId);
     button.addEventListener("click", () => {
       const visible = content.hidden;
       content.hidden = !visible;
-      button.textContent = visible ? "Ocultar" : "Mostrar";
+      button.textContent = visible ? hText("Ocultar","Hide") : hText("Mostrar","Show");
       button.setAttribute("aria-expanded", String(visible));
     });
     heading.append(title, button);
@@ -2632,7 +2680,7 @@ function initHierSimplifiedWorkspace() {
     const tadPanel = document.createElement("section");
     tadPanel.className = "didactic-technical";
     const heading = document.createElement("h4");
-    heading.textContent = "Estructura del TAD";
+    hBindText(heading, () => hText("Estructura del TAD", "ADT structure"));
     tadPanel.append(heading, ...Array.from(tadDetails.children).filter((child) => child.tagName !== "SUMMARY"));
     tadDetails.replaceWith(tadPanel);
   }
@@ -2678,7 +2726,7 @@ function initHierPage(model) {
     const active = Boolean(stepToggle?.checked);
     if (stepControls) stepControls.hidden = !active;
     if (stepModeButton) {
-      stepModeButton.textContent = active ? "Cerrar paso a paso" : "Paso a paso";
+      stepModeButton.textContent = active ? hText("Cerrar paso a paso","Close step by step") : hText("Paso a paso","Step by step");
       stepModeButton.setAttribute("aria-pressed", String(active));
       stepModeButton.classList.toggle("is-active", active);
     }
@@ -2717,12 +2765,22 @@ function initHierPage(model) {
   let playbackSpeedSetting = 0;
   let currentPedagogyFrame = null;
   let traceCursor = -1;
+  let activeStatusFrame = null, idleStatus = "";
+  function renderStepText(cursor, total, step) {
+    activeStatusFrame = step?.pedagogy ? {cursor, total, step} : null;
+    const pedagogy = step?.pedagogy;
+    const call = pedagogy?.call_stack?.at(-1);
+    if (simStatus && cursor >= 0 && pedagogy) simStatus.textContent = hText("Paso", "Step") + ` ${cursor+1}/${total} · ${hLocale()?.isEnglish() ? hPhase(pedagogy) : window.ContextualHelp?.phaseLabel(pedagogy) || hPhase(pedagogy)}`;
+    if (stepMetadata) stepMetadata.textContent = `${hText("Función","Function")}: ${call?.function||"—"} · ${hText("Profundidad","Depth")}: ${call?.depth??"—"} · ${hText("Fase","Phase")}: ${pedagogy ? hPhase(pedagogy) : "—"} · ${hText("Concepto","Concept")}: ${pedagogy ? hPhase({concept:pedagogy.concept}) : "—"}`;
+  }
   const presentationKey = `hier-presentation:${model.id}`;
   const conceptualProgressKey=`hier-concept-progress:${model.id}`;
   function readConceptualProgress(){try{return JSON.parse(sessionStorage.getItem(conceptualProgressKey)||'{"attempts":0,"correct":0}') }catch(_error){return {attempts:0,correct:0};}}
   let conceptualProgress=readConceptualProgress(), hintLevel=0;
   let hierarchicalComparison=null;
-  function renderConceptualProgress(){if(progressSummary)progressSummary.textContent=`Progreso conceptual de esta sesión: ${conceptualProgress.correct} aciertos de ${conceptualProgress.attempts} intentos.`;try{sessionStorage.setItem(conceptualProgressKey,JSON.stringify(conceptualProgress));}catch(_error){/* optional */}}
+  let predictionState = null;
+  function setPredictionFeedback(render) { predictionState = render; if (predictionFeedback) predictionFeedback.textContent = render(); }
+  function renderConceptualProgress(){if(progressSummary)progressSummary.textContent=hText(`Progreso conceptual de esta sesión: ${conceptualProgress.correct} aciertos de ${conceptualProgress.attempts} intentos.`,`Learning progress this session: ${conceptualProgress.correct} correct out of ${conceptualProgress.attempts} attempts.`);try{sessionStorage.setItem(conceptualProgressKey,JSON.stringify(conceptualProgress));}catch(_error){/* optional */}}
   const rnValidatorTraceKey = "visualstruct.rn.validar.trace.v3";
   let rnValidatorCache = null;
   function rnStable(value) {
@@ -2758,7 +2816,7 @@ function initHierPage(model) {
       const signed = playbackSpeedSetting >= 0
         ? `+${playbackSpeedSetting.toFixed(2)}x`
         : `${playbackSpeedSetting.toFixed(2)}x`;
-      speedValue.textContent = `${signed} (${playbackSpeed.toFixed(2)}x real)`;
+      speedValue.textContent = hText(`${signed} (${playbackSpeed.toFixed(2)}x real)`,`${signed} (actual ${playbackSpeed.toFixed(2)}x)`);
     }
     if (tracePlayer && typeof tracePlayer.setSpeed === "function") {
       tracePlayer.setSpeed(playbackSpeed);
@@ -2822,13 +2880,13 @@ function initHierPage(model) {
       : typeof memory?.console_stdout === "string" ? memory.console_stdout
       : collectHierPrintfLines(consoleState.trace, cursor).join("\n");
     if (window.ConsoleHistory) window.ConsoleHistory.render(printfConsole, consoleState.trace, cursor, stdout);
-    else renderHierPrintfConsole(printfConsole, collectHierPrintfLines(consoleState.trace, cursor), "(sin salida printf en esta ruta)");
+    else renderHierPrintfConsole(printfConsole, collectHierPrintfLines(consoleState.trace, cursor), hText("(sin salida printf en esta ruta)", "(no printf output on this path)"));
   }
 
   operations.forEach((operation) => {
     const option = document.createElement("option");
     option.value = operation.name;
-    option.textContent = operation.label;
+    option.textContent = hOperation(operation.name, operation.label);
     operationSelect.appendChild(option);
   });
 
@@ -2836,7 +2894,7 @@ function initHierPage(model) {
   if (savedPresentation.operation) selected = operations.find((op)=>op.name===savedPresentation.operation) || selected;
   if (selected) operationSelect.value = selected.name;
   if (learningLevel) learningLevel.value = ["basic","intermediate","advanced"].includes(savedPresentation.level) ? savedPresentation.level : "intermediate";
-  (model.guided_examples||[]).forEach((example)=>{ const option=document.createElement("option"); option.value=example.id; option.textContent=example.label; guidedExample?.appendChild(option); });
+  (model.guided_examples||[]).forEach((example)=>{ const option=document.createElement("option"); option.value=example.id; option.textContent=hLocale()?.example(model.id,example,"label")||example.label; guidedExample?.appendChild(option); });
 
   buildOperationInputs(selected, inputsContainer);
   if(savedPresentation.payload&&selected)selected.inputs.forEach((field)=>{const input=hById(`h-field-${field.name}`);if(input&&Object.prototype.hasOwnProperty.call(savedPresentation.payload,field.name))input.value=savedPresentation.payload[field.name];});
@@ -2938,8 +2996,8 @@ function initHierPage(model) {
         refreshHierPrintfConsole(cursor);
         const step=event?.step; enhanceHierCodeNavigation(Number.isInteger(step?.line_index)?step.line_index:null); writePresentation({cursor});
         if(progressSlider){progressSlider.max=String(Math.max(0,total-1));progressSlider.value=String(Math.max(0,cursor));progressSlider.disabled=total===0;}
-        if (simStatus && cursor >= 0 && step?.pedagogy) simStatus.textContent = `Paso ${cursor + 1}/${total} · ${window.ContextualHelp?.phaseLabel(step.pedagogy) || "Ejecutar la instrucción"}`;
-        const pedagogy=step?.pedagogy; const frameCall=pedagogy?.call_stack?.at(-1); if(stepMetadata)stepMetadata.textContent=`Función: ${frameCall?.function||"—"} · Profundidad: ${frameCall?.depth??"—"} · Fase: ${pedagogy?.phase?.label||"—"} · Concepto: ${pedagogy?.concept||"—"}`;
+        renderStepText(cursor, total, step);
+
         syncPredictionUI();
         if (cursor < 0) window.ContextualHelp?.frame("hier", null);
         setSimulationButtonsEnabled();
@@ -3054,7 +3112,9 @@ function initHierPage(model) {
     pageState.pendingExecution = null;
     pageState.rnTimeline = [];
     pageState.rnTimelineIndex = -1;
-    tracePlayer?.clear(message || "Usa Ejecutar operación o activa Paso a paso.");
+    idleStatus = message || "Usa Ejecutar operación o activa Paso a paso.";
+    activeStatusFrame = null;
+    tracePlayer?.clear(hOrigin(idleStatus));
     repaint();
     refreshHierPrintfConsole(-1);
     setSimulationButtonsEnabled();
@@ -3188,16 +3248,18 @@ function initHierPage(model) {
 
   renderHierLevelGuide(currentPedagogyFrame, learningLevel?.value || "intermediate");
   learningLevel?.addEventListener("change",()=>{renderHierPedagogy(currentPedagogyFrame,learningLevel.value);writePresentation();});
-  guidedExample?.addEventListener("change",()=>{const example=(model.guided_examples||[]).find((item)=>item.id===guidedExample.value);if(exampleLesson)exampleLesson.textContent=example?example.lesson:"Los ejemplos construyen el estado mediante operaciones públicas reales.";});
+  guidedExample?.addEventListener("change",()=>{const example=(model.guided_examples||[]).find((item)=>item.id===guidedExample.value);if(exampleLesson)exampleLesson.textContent=example ? hLocale()?.example(model.id,example,"lesson") || example.lesson : hText("Los ejemplos construyen el estado mediante operaciones públicas reales.", "Examples build the state with actual public operations.");});
   loadExampleButton?.addEventListener("click",async()=>{
     const example=(model.guided_examples||[]).find((item)=>item.id===guidedExample?.value); if(!example){showHierMessage("Selecciona un ejemplo guiado.",false);return;}
     pendingExecution=true;setSimulationButtonsEnabled();loadExampleButton.disabled=true;
     try{
-      const resetResponse=await fetch(form.dataset.resetUrl,{method:"POST"}); const resetData=await resetResponse.json(); let lastState=resetData.visual_state||null;
-      for(const value of example.seed||[]){const response=await fetch(form.dataset.operateUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({operation:"insertar",payload:{value}})});const data=await response.json();if(!data.success)throw new Error(data.message||"No se pudo preparar el ejemplo.");lastState=data.visual_state;}
+      const resetResponse=await fetch(form.dataset.resetUrl,{method:"POST",headers:hRequestHeaders()}); const resetData=await resetResponse.json(); let lastState=resetData.visual_state||null;
+      for(const value of example.seed||[]){const response=await fetch(form.dataset.operateUrl,{method:"POST",headers:hRequestHeaders(true),body:JSON.stringify({operation:"insertar",payload:{value}})});const data=await response.json();if(!data.success)throw new Error(data.message||"No se pudo preparar el ejemplo.");lastState=data.visual_state;}
       if(lastState){model.visual_state=lastState;pageState.visualState=lastState;repaint();}
       selected=operations.find((op)=>op.name===example.operation)||selected;operationSelect.value=selected.name;buildOperationInputs(selected,inputsContainer);selected.inputs.forEach((field)=>{const input=hById(`h-field-${field.name}`);if(input&&Object.prototype.hasOwnProperty.call(example.payload||{},field.name))input.value=example.payload[field.name];});
-      actionHistory.length=0;(example.seed||[]).forEach((value)=>hPushUniqueHistoryEntry(actionHistory,createHierHistoryEntry(getHierSubroutineName(model,"insertar","Insertar"),`value=${value}`,"Preparación del ejemplo.","insertar",{value}),{allowRepeated:model.id==="binary_heap"}));renderHierHistory(actionHistory,historyBox,pageState.modelId,model.didactic);updateHierDidacticPanel(model,selected.name);invalidateTrace("Ejemplo preparado. Reproduce la operación objetivo.");writePresentation({cursor:-1});showHierMessage(`Ejemplo preparado: ${example.lesson}`,true);window.MultipleInput?.stateChanged?.();
+      actionHistory.length=0;(example.seed||[]).forEach((value)=>hPushUniqueHistoryEntry(actionHistory,createHierHistoryEntry(getHierSubroutineName(model,"insertar","Insertar"),`value=${value}`,"Preparación del ejemplo.","insertar",{value}),{allowRepeated:model.id==="binary_heap"}));renderHierHistory(actionHistory,historyBox,pageState.modelId,model.didactic);updateHierDidacticPanel(model,selected.name);invalidateTrace("Ejemplo preparado. Reproduce la operación objetivo.");writePresentation({cursor:-1});showHierMessage(`Ejemplo preparado: ${example.lesson}`,true);
+      hBoundMessages.set(hById("message-box"),{text:`Ejemplo preparado: ${example.lesson}`, success:true, example});
+      if (hLocale()?.isEnglish()) hById("message-box").textContent = "Example ready: " + hLocale().example(model.id,example,"lesson");window.MultipleInput?.stateChanged?.();
     }catch(error){showHierMessage(error.message||"No fue posible preparar el ejemplo.",false);}finally{pendingExecution=false;loadExampleButton.disabled=false;setSimulationButtonsEnabled();}
   });
 
@@ -3217,7 +3279,7 @@ function initHierPage(model) {
       showHierMessage("Ejecutando subrutina...", true);
       const response = await (options?.multiple ? window.MultipleInput.fetchUnit : fetch)(form.dataset.operateUrl, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: hRequestHeaders(true),
         body: JSON.stringify({ operation: current.name, payload }),
       });
       const data = await response.json();
@@ -3228,7 +3290,7 @@ function initHierPage(model) {
         // do not defer an error behind an empty trace or invent fallback steps.
         tracePlayer?.pause(true);
         showHierMessage(data.message, false);
-        if (simStatus) simStatus.textContent = "La operación no se ejecutó; el estado y la traza anterior permanecen sin cambios.";
+        if (simStatus) simStatus.textContent = hText("La operación no se ejecutó; el estado y la traza anterior permanecen sin cambios.", "The operation did not run; the previous state and trace remain unchanged.");
         return options?.multiple ? data : null;
       }
       updateHierDidacticPanel(model, current.name);
@@ -3339,7 +3401,7 @@ function initHierPage(model) {
           // A normal batch commits a complete final frame, not an unfinished rotation tween.
           applyState(data.visual_state, options?.multiple && finalOnly ? null : execution);
           if (simStatus && finalOnly) {
-            simStatus.textContent = "Modo rápido: se aplicó el resultado final de la operación.";
+            simStatus.textContent = hText("Modo rápido: se aplicó el resultado final de la operación.", "Fast mode: the final result of the operation was applied.");
           }
         }
       }
@@ -3405,7 +3467,7 @@ function initHierPage(model) {
     if(!window.confirm("¿Restablecer el TAD jerárquico y borrar su historial de esta sesión?"))return;
     stopTreeTransition();
     stopHeapAnimation();
-    const response = await fetch(form.dataset.resetUrl, { method: "POST" });
+    const response = await fetch(form.dataset.resetUrl, { method: "POST", headers: hRequestHeaders() });
     const data = await response.json();
     if (data.success) { clearRNValidatorCache(); window.ConsoleHistory?.reset(printfConsole); }
     showHierMessage(data.message, Boolean(data.success));
@@ -3447,7 +3509,7 @@ function initHierPage(model) {
     const pendingDecision = predictionController?.sync();
     if (practiceMode?.checked && pendingDecision?.index === traceCursor + 1) {
       syncPredictionUI();
-      if (predictionFeedback) predictionFeedback.textContent = "Antes de ejecutar esta condición, predice o continúa sin responder. El estado visible aún es el anterior.";
+      setPredictionFeedback(() => hText("Antes de ejecutar esta condición, predice o continúa sin responder. El estado visible aún es el anterior.", "Predict the condition or skip the question before continuing. The display still shows the previous state."));
       const panel = predictionSelect?.closest("details"); if (panel) panel.open = true;
       return;
     }
@@ -3461,45 +3523,51 @@ function initHierPage(model) {
   repeatButton?.addEventListener("click",async()=>{tracePlayer?.reset();await tracePlayer?.playFromStart();});
   progressSlider?.addEventListener("input",()=>tracePlayer?.seek(Number(progressSlider.value)));
   predictionController = createHierPredictionController(() => tracePlayer?.hasTrace() ? consoleState.trace : null, () => traceCursor);
-  function syncPredictionUI() {
+  function syncPredictionUI(forceLocale = false) {
     if (!predictionController) return;
     const pending = predictionController.sync();
     const key = pending ? String(pending.index) : "none";
-    if (key !== predictionTargetKey || predictionTraceRef !== consoleState.trace) {
+    if (forceLocale === true || key !== predictionTargetKey || predictionTraceRef !== consoleState.trace) {
+      const value = predictionSelect?.value;
       predictionTargetKey = key; predictionTraceRef = consoleState.trace;
-      if (predictionSelect) predictionSelect.innerHTML = '<option value="">Elige una respuesta</option>' + (pending?.options || []).map(option => `<option value="${option.value}">${hEscape(option.label)}</option>`).join("");
-      if (predictionFeedback) predictionFeedback.textContent = "";
+      if (predictionSelect) predictionSelect.innerHTML = `<option value="">${hText("Elige una respuesta","Choose an answer")}</option>` + (pending?.options || []).map(option => `<option value="${option.value}">${hEscape(option.label)}</option>`).join("");
+      if (forceLocale === true && predictionSelect && value) predictionSelect.value = value;
+      if (forceLocale !== true && predictionFeedback) { predictionFeedback.textContent = ""; predictionState = null; }
     }
     if (predictionSelect) predictionSelect.disabled = !pending;
-    if (checkPrediction) { checkPrediction.disabled = !pending; checkPrediction.textContent = "Comprobar y revelar decisión"; }
+    if (checkPrediction) { checkPrediction.disabled = !pending; checkPrediction.textContent = hText("Comprobar y revelar decisión", "Check and reveal decision"); }
     if (hintButton) hintButton.disabled = !pending;
-    if (skipPrediction) { skipPrediction.disabled = !pending; skipPrediction.textContent = "Revelar decisión sin responder"; }
+    if (skipPrediction) { skipPrediction.disabled = !pending; skipPrediction.textContent = hText("Revelar decisión sin responder", "Reveal decision without answering"); }
     const prompt = hById("hier-prediction-prompt");
-    if (prompt) prompt.textContent = pending?.prompt || "Sin decisión pendiente. Elige Insertar y un valor, activa Paso a paso y pulsa Ejecutar operación. Si ya terminaste la traza, vuelve a un paso anterior o prepara otra operación.";
+    if (prompt) prompt.textContent = pending?.prompt || hText("Sin decisión pendiente. Elige Insertar y un valor, activa Paso a paso y pulsa Ejecutar operación. Si ya terminaste la traza, vuelve a un paso anterior o prepara otra operación.", "No pending decision. Choose Insert and a value, enable Step by step, then select Run operation. If the trace is complete, go back one step or prepare a new operation.");
     const shortcut = hById("hier-open-prediction");
-    if (shortcut) shortcut.textContent = pending ? `Predecir próxima decisión (paso ${pending.index + 1})` : "Practicar una predicción";
+    if (shortcut) shortcut.textContent = pending ? hText(`Predecir próxima decisión (paso ${pending.index + 1})`, `Predict the next decision (step ${pending.index + 1})`) : hText("Practicar una predicción", "Practice a prediction");
     const context = hById("hier-prediction-context");
-    if (context) context.textContent = pending ? `Operación: ${operationSelect.selectedOptions[0]?.textContent || operationSelect.value}. Valor preparado: ${hById("h-field-value")?.value || "no aplica"}. Ruta del estado visible: ${(currentPedagogyFrame?.path?.keys || []).join(" → ") || "sin recorrido aún"}.` : "";
+    if (context) context.textContent = pending ? `${hText("Operación","Operation")}: ${operationSelect.selectedOptions[0]?.textContent || operationSelect.value}. ${hText("Valor preparado","Prepared value")}: ${hById("h-field-value")?.value || hText("no aplica", "not applicable")}. ${hText("Ruta del estado visible","Visible state path")}: ${(currentPedagogyFrame?.path?.keys || []).join(" → ") || hText("sin recorrido aún", "no path yet")}.` : "";
     if (practiceCover) practiceCover.hidden = true;
     visualContainer.classList.remove("hier-practice-hidden");
   }
   practiceMode?.addEventListener("change", syncPredictionUI);
   checkPrediction?.addEventListener("click", () => {
     const result = predictionController.answer(predictionSelect?.value);
-    if (!result) { if (predictionFeedback) predictionFeedback.textContent = "Selecciona una respuesta para la próxima decisión."; return; }
+    if (!result) { setPredictionFeedback(() => hText("Selecciona una respuesta para la próxima decisión.","Choose an answer for the next decision.")); return; }
     if (result.counted) { conceptualProgress.attempts += 1; if (result.correct) conceptualProgress.correct += 1; renderConceptualProgress(); }
     tracePlayer.seek(result.index);
-    if (predictionFeedback) predictionFeedback.textContent = `${result.correct ? "Correcto" : "No coincide"}: condición del paso ${result.index + 1} = ${result.label}. Decisión revelada.${result.counted ? "" : " Ya se registró este intento; no se puntúa de nuevo."}`;
+    setPredictionFeedback(() => {
+      const truth = ["True","Verdadero"].includes(result.label);
+      const label = truth ? hText("Verdadero","True") : hText("Falso","False");
+      return hText(`${result.correct ? "Correcto" : "No coincide"}: condición del paso ${result.index + 1} = ${label}. Decisión revelada.${result.counted ? "" : " Ya se registró este intento; no se puntúa de nuevo."}`, `${result.correct ? "Correct" : "Not a match"}: step ${result.index + 1} condition = ${label}. Decision revealed.${result.counted ? "" : " This attempt was already recorded."}`);
+    });
   });
   hintButton?.addEventListener("click", () => { if (predictionFeedback) predictionFeedback.textContent = predictionController.hint(); });
   skipPrediction?.addEventListener("click", () => {
     const result = predictionController.skip(); if (!result) return;
     tracePlayer.seek(result.index);
-    if (predictionFeedback) predictionFeedback.textContent = `Decisión del paso ${result.index + 1} revelada sin responder; no suma intentos.`;
+    setPredictionFeedback(() => hText(`Decisión del paso ${result.index + 1} revelada sin responder; no suma intentos.`, `Decision at step ${result.index + 1} revealed without an answer; no attempt counted.`));
   });
-  resetProgress?.addEventListener("click", () => { conceptualProgress = {attempts:0,correct:0}; renderConceptualProgress(); if (predictionFeedback) predictionFeedback.textContent = "Progreso conceptual reiniciado."; });
+  resetProgress?.addEventListener("click", () => { conceptualProgress = {attempts:0,correct:0}; renderConceptualProgress(); setPredictionFeedback(() => hText("Progreso conceptual reiniciado.","Learning progress reset.")); });
   syncPredictionUI();
-  let comparisonRequestVersion = 0, comparisonController = null;
+  let comparisonRequestVersion = 0, comparisonController = null, comparisonError = "", comparisonTouched = false;
   function comparisonSides(comparison) {
     return comparison.sides || [comparison.left, comparison.right].filter(Boolean);
   }
@@ -3507,9 +3575,11 @@ function initHierPage(model) {
     comparisonRequestVersion += 1;
     comparisonController?.abort(); comparisonController = null;
     hierarchicalComparison = null;
+    comparisonError = "";
+    comparisonTouched = true;
     if (compareProgress) { compareProgress.disabled = true; compareProgress.value = "0"; compareProgress.max = "0"; }
     if (compareInput) compareInput.textContent = "";
-    if (compareGrid) compareGrid.innerHTML = "<p>Ejecuta la comparación con la selección y entrada actuales.</p>";
+    if (compareGrid) compareGrid.innerHTML = `<p>${hText("Ejecuta la comparación con la selección y entrada actuales.", "Run the comparison using the current selection and input.")}</p>`;
     if (compareConclusion) compareConclusion.textContent = "";
     if (compareRun) { compareRun.disabled = false; compareRun.removeAttribute("aria-busy"); }
     syncComparisonNavigation();
@@ -3518,7 +3588,7 @@ function initHierPage(model) {
     if (!hierarchicalComparison || !compareGrid) return;
     if (hierarchicalComparison.kind === "traversals") {
       compareGrid.innerHTML = renderHierComparisonShape(hierarchicalComparison.state || {}, "abb").html
-        + hierarchicalComparison.traversals.map((item) => `<article class="hier-compare-card"><h4>${hEscape(item.name)}</h4><p>${hEscape(item.stack_rule)}</p><p><strong>Orden de visita:</strong> <code>${hEscape(item.values.join(" → "))}</code></p></article>`).join("");
+        + hierarchicalComparison.traversals.map((item) => `<article class="hier-compare-card"><h4>${hEscape(hOperation(item.name,item.name))}</h4><p>${hEscape(hOrigin(item.stack_rule))}</p><p><strong>${hText("Orden de visita","Visit order")}:</strong> <code>${hEscape(item.values.join(" → "))}</code></p></article>`).join("");
     } else {
       const cursor = Math.max(0, Number(compareProgress?.value || 0));
       compareGrid.innerHTML = comparisonSides(hierarchicalComparison).map((side) => {
@@ -3526,7 +3596,7 @@ function initHierPage(model) {
         return renderHierComparisonState(side, step);
       }).join("");
     }
-    if (compareConclusion) compareConclusion.textContent = `${hierarchicalComparison.conclusion} Las estructuras de esta comparación se mantuvieron aisladas de la sesión principal.`;
+    if (compareConclusion) compareConclusion.textContent = `${hOrigin(hierarchicalComparison.conclusion)} ${hText("Las estructuras de esta comparación se mantuvieron aisladas de la sesión principal.","The compared structures stayed isolated from the main session.")}`;
   }
   compareRun?.addEventListener("click", async () => {
     if (comparisonController) return;
@@ -3537,25 +3607,26 @@ function initHierPage(model) {
     const values = String(compareValues?.value || "").split(/[,\s]+/).filter(Boolean).map(Number);
     try {
       const response = await fetch(compareSection?.dataset.compareUrl, {
-        method: "POST", headers: {"Content-Type": "application/json"},
+        method: "POST", headers: hRequestHeaders(true),
         body: JSON.stringify({kind: compareKind?.value, values}), signal: comparisonController.signal,
       });
       const data = await response.json();
       if (requestVersion !== comparisonRequestVersion) return;
       if (!response.ok || !data.success) throw new Error(data.message || "No se pudo comparar.");
       hierarchicalComparison = data;
-      if (compareInput) compareInput.textContent = `Entrada inmutable: [${data.input.join(", ")}]`;
+      if (compareInput) compareInput.textContent = `${hText("Entrada inmutable","Unmodified input")}: [${data.input.join(", ")}]`;
       if (compareProgress) {
         const count = comparisonSides(data)[0]?.timeline?.length || 1;
         compareProgress.max = String(Math.max(0, count - 1)); compareProgress.value = "0";
         compareProgress.disabled = data.kind === "traversals";
       }
       renderHierComparison(); syncComparisonNavigation();
-      if (announcer) announcer.textContent = "Comparación jerárquica preparada.";
+      if (announcer) announcer.textContent = hText("Comparación jerárquica preparada.","Hierarchical comparison is ready.");
     } catch (error) {
       if (requestVersion !== comparisonRequestVersion || error.name === "AbortError") return;
-      if (compareConclusion) compareConclusion.textContent = error.message;
-      if (announcer) announcer.textContent = error.message;
+      comparisonError = error.message;
+      if (compareConclusion) compareConclusion.textContent = hResult(comparisonError,false);
+      if (announcer) announcer.textContent = hResult(error.message,false);
     } finally {
       if (requestVersion === comparisonRequestVersion) {
         comparisonController = null; compareRun.disabled = false; compareRun.removeAttribute("aria-busy");
@@ -3569,7 +3640,7 @@ function initHierPage(model) {
     if (previous) previous.disabled = !available || cursor <= 0;
     if (next) next.disabled = !available || cursor >= last;
     const label = hById("hier-compare-position-label");
-    if (label) label.textContent = available ? `Paso ${cursor + 1} de ${last + 1}` : "Sin pasos sincronizados";
+    if (label) label.textContent = available ? hText(`Paso ${cursor + 1} de ${last + 1}`,`Step ${cursor + 1} of ${last + 1}`) : hText("Sin pasos sincronizados", "No synchronized steps");
   }
   hById("hier-compare-prev")?.addEventListener("click", () => {
     compareProgress.value = String(Math.max(0, Number(compareProgress.value) - 1));
@@ -3624,6 +3695,104 @@ function initHierPage(model) {
     setSimulationButtonsEnabled();
   });
 
+  function repaintLocale() {
+    document.title = `${hStructure(model.id, model.name)} | ${hText("Módulo Jerárquico","Hierarchical module")}`;
+    const title = hById("hier-page-title");
+    if (title) title.textContent = hStructure(model.id, model.name);
+    const desc = hById("hier-structure-description");
+    if (desc) desc.textContent = hLocale()?.description(model.id, model.description) || model.description;
+    visualContainer.setAttribute("aria-label", `${hText("Estado visual de","Visual state of")} ${hStructure(model.id,model.name)}`);
+    const guide = hById("hier-structure-guide-name");
+    if (guide) {
+      guide.textContent = hStructure(model.id,model.name);
+      const link = guide.closest("a");
+      if (link) {
+        const url = new URL(link.href, location.href);
+        url.searchParams.set("lang", hLocale()?.isEnglish() ? "en" : "es");
+        link.href = url.href;
+      }
+    }
+    const helpDetail = hById("hier-reference-summary");
+    if (helpDetail) {
+      const summaries = {
+        abb:"Follow each comparison to see how a BST preserves order. Search returns a borrowed C pointer or NULL; the interface displays whether it found a match. The full guide explains borrowed aliases and the equivalent caller.",
+        avl:"Follow AVL rotations and balance-factor updates line by line. Transient links may not yet satisfy the final invariant. The full guide explains each rotation and deletion case.",
+        red_black:"Follow recoloring and rotations as the tree restores the black root, rules for red children and equal black height. The full guide distinguishes the public C operations from application helpers.",
+        binary_heap:"Compare the logical array with the tree. Extracting the root restores parent–child priority; viewing the array gives its internal order rather than a sorted sequence. The full guide explains capacity and memory lifetimes.",
+      };
+      helpDetail.dataset.original ||= helpDetail.textContent;
+      helpDetail.textContent = hText(helpDetail.dataset.original,summaries[model.id] || "See the full guide for this structure.");
+    }
+    for (const option of learningLevel?.options || []) {
+      const levels = {basic:hText("Básico","Basic"), intermediate:hText("Intermedio","Intermediate"), advanced:hText("Avanzado","Advanced")};
+      if (levels[option.value]) option.textContent = levels[option.value];
+    }
+    const examplePlaceholder = guidedExample?.querySelector('option[value=""]');
+    if (examplePlaceholder) examplePlaceholder.textContent = hText("Selecciona un caso","Choose a case");
+    const traversals = compareKind?.querySelector('option[value="traversals"]');
+    if (traversals) traversals.textContent = hText("Inorden vs preorden vs postorden","In-order vs pre-order vs post-order");
+    for (const option of operationSelect.options) {
+      const item = operations.find(op => op.name === option.value);
+      if (item) option.textContent = hOperation(item.name, item.label);
+    }
+    for (const option of guidedExample?.options || []) {
+      const item = (model.guided_examples||[]).find(ex => ex.id === option.value);
+      if (item) option.textContent = hLocale()?.example(model.id,item,"label") || item.label;
+    }
+    const currentExample = (model.guided_examples||[]).find(item => item.id === guidedExample?.value);
+    if (exampleLesson) exampleLesson.textContent = currentExample ? hLocale()?.example(model.id,currentExample,"lesson") || currentExample.lesson : hText("Los ejemplos construyen el estado mediante operaciones públicas reales.", "Examples build the state with actual public operations.");
+    for (const field of selected?.inputs || []) {
+      const label = inputsContainer.querySelector(`label[for="h-field-${field.name}"]`);
+      if (label) label.textContent = field.name === "value" ? hText("Valor","Value") : hOrigin(field.label);
+    }
+    for (const group of compareKind?.querySelectorAll("optgroup") || []) {
+      const name = hStructure(group.dataset.structure, group.dataset.esLabel);
+      group.label = hLocale()?.isEnglish() ? name : group.dataset.esLabel;
+      const aliases = {"abb":"abb","avl":"avl","red-black":"red_black",heap:"binary_heap"};
+      for (const option of group.querySelectorAll("option")) {
+        const choice = option.value.replace(/^(?:abb|avl|red-black|heap)-/, "");
+        option.textContent = hLocale()?.isEnglish() ? (choice === "all" ? `${name} vs all` : `${name} vs ${hStructure(aliases[choice],choice)}`) : option.dataset.esLabel;
+      }
+    }
+    syncStepModeUi();
+    setPlaybackSpeed(playbackSpeedSetting);
+    renderConceptualProgress();
+    renderHierPedagogy(currentPedagogyFrame, learningLevel?.value || "intermediate");
+    if (activeStatusFrame) renderStepText(activeStatusFrame.cursor,activeStatusFrame.total,activeStatusFrame.step);
+    else if (simStatus && !tracePlayer?.hasTrace() && idleStatus) simStatus.textContent = hOrigin(idleStatus);
+    const historyWarning = hById("hier-history-warning");
+    if (historyWarning) {
+      historyWarning.dataset.original ||= model.history_warning;
+      historyWarning.textContent = hText(historyWarning.dataset.original,"The saved history is incompatible with the current C input limits.");
+    }
+    syncPredictionUI(true);
+    if (predictionState && predictionFeedback) predictionFeedback.textContent = predictionState();
+    if (hierarchicalComparison) {
+      if (compareInput) compareInput.textContent = `${hText("Entrada inmutable","Unmodified input")}: [${hierarchicalComparison.input.join(", ")}]`;
+      renderHierComparison();
+    } else if (comparisonTouched && compareGrid) {
+      compareGrid.innerHTML = `<p>${hText("Ejecuta la comparación con la selección y entrada actuales.", "Run the comparison using the current selection and input.")}</p>`;
+      if (compareConclusion && comparisonError) compareConclusion.textContent = hResult(comparisonError,false);
+    }
+    syncComparisonNavigation();
+    const last = hBoundMessages.get(hById("message-box"));
+    if (last?.example) {
+      const box = hById("message-box");
+      box.textContent = `${hText("Ejemplo preparado","Example ready")}: ${hLocale()?.example(model.id,last.example,"lesson") || last.example.lesson}`;
+    } else if (last) showHierMessage(last.text,last.success);
+    const selectedOp = operations.find(op => op.name === operationSelect.value);
+    const titleCode = hById("op-pseudocode-title");
+    if (titleCode) {
+      titleCode.textContent = hText("Código C","C code") + (selectedOp ? `: ${hOperation(selectedOp.name,selectedOp.label)}` : "");
+      if (model.id === "avl" && ["maximo", "inorden", "validar"].includes(selectedOp?.name)) titleCode.textContent += hText(" — Auxiliar de la app; incluido en main.c"," — App helper; included in main.c");
+    }
+    enhanceHierCodeNavigation(consoleState.trace?.steps?.[traceCursor]?.line_index);
+    renderHierHistory(actionHistory, historyBox, pageState.modelId, model.didactic);
+    repaint();
+  }
+  document.addEventListener("visualstruct:locale-change", repaintLocale);
+  repaintLocale();
+
   // A saved query restores its original frames; navigation never executes it again.
   if (model.id === "red_black" && selected?.name === "validar" && tracePlayer) {
     try {
@@ -3658,9 +3827,9 @@ function hierMountClassroomView() {
   const consoleNode = document.getElementById("hier-printf-console");
   const record = document.getElementById("tad-record");
   const results = [
-    {label:"Consola C (printf)",panel:consoleNode?.closest("section"),code:consoleNode,getText:()=>consoleNode?.dataset.consoleCopy || ""},
-    {label:"main.c del historial",panel:history?.parentElement,code:history,getText:()=>history?.dataset.rawCode || ""},
-    {label:"Estructura del TAD",panel:record?.parentElement,code:record,getText:()=>record?.dataset.rawCode ?? record?.textContent ?? ""}
+    {label:hText("Consola C (printf)","C console (printf)"),panel:consoleNode?.closest("section"),code:consoleNode,getText:()=>consoleNode?.dataset.consoleCopy || ""},
+    {label:hText("main.c del historial","main.c from history"),panel:history?.parentElement,code:history,getText:()=>history?.dataset.rawCode || ""},
+    {label:hText("Estructura del TAD","ADT structure"),panel:record?.parentElement,code:record,getText:()=>record?.dataset.rawCode ?? record?.textContent ?? ""}
   ];
   results.forEach(entry=>{
     for(let node=entry.panel?.parentElement;node && node.tagName!=="ARTICLE";node=node.parentElement) {

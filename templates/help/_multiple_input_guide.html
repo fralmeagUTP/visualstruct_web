@@ -1,3 +1,14 @@
+{% if english_contract_reference | default(false) -%}
+    <p>Available for <strong>Stack, Queue, Linked List, Circular List, Binary Search Tree (BST), AVL, Red-Black Tree, and Binary Heap</strong>. In lists, values are appended to the end. This feature is not available for Graphs, Hash, Priority Queue, or Sublists. Sorting has its own array input.</p>
+    <ol>
+      <li>In Prepare, open <strong>Add multiple values</strong>. Enter up to <strong>50 comma-separated integers</strong>, for example <code>8, -3, 12</code>. Spaces and signs are allowed. Decimals, blank entries, and a trailing comma are not. Range: −2147483648 to 2147483647.</li>
+      <li>Check the number and order of values. The entire list is validated before any operation runs. <strong>BST, AVL, and Red-Black Trees reject duplicates</strong>, whether in the batch or already in the tree. Stack, Queue, lists, and Binary Heap allow them.</li>
+      <li>Select <strong>Load values</strong> to add them in order and see the final result, or <strong>Add step by step</strong> to study each insertion.</li>
+      <li>In step-by-step mode, use the batch controls. <strong>Play trace</strong> plays only the current value's trace, and <strong>Pause</strong> stops playback. At the end of a trace, select <strong>Next value</strong> to accept the next insertion, or <strong>Finish batch</strong> after the last value.</li>
+    </ol>
+    <p>After finishing or stopping a batch, <strong>edit the list before starting a new one</strong>. The preview keeps the requested order. The summary describes that batch, not the current state after another operation or after Reset ADT.</p>
+    <p><strong>Stop batch</strong> retains accepted operations, including the current one, and discards pending values. It is not “undo all.” If an operation fails, earlier operations are not reversed. If you don't know whether a request took effect, choose <strong>Reload state and history</strong> and check what was saved before loading values again.</p>
+{% else -%}
 <p>Disponible en <strong>Pila, Cola, Lista enlazada, Lista circular, ABB, AVL, Rojo-Negro y Montículo binario</strong>. En las listas agrega al final. No está disponible para Grafos, Hash, Cola de prioridad ni Sublista; Ordenamiento conserva su propia entrada de arreglo.</p>
 <ol>
   <li>Abre <strong>Agregar varios</strong> en Preparar. Escribe hasta <strong>50 enteros</strong> separados por comas, por ejemplo <code>8, -3, 12</code>. Se permiten espacios y signos; no decimales, posiciones vacías ni una coma final. Rango: −2147483648 a 2147483647.</li>
@@ -7,3 +18,4 @@
 </ol>
 <p>Al terminar o detener un lote, <strong>edita la lista antes de iniciar otro</strong>. La vista previa conserva el orden solicitado; el resumen describe ese lote, no sustituye el estado actual tras otra operación o Restablecer TAD.</p>
 <p><strong>Detener lote</strong> conserva las operaciones ya aceptadas, incluida la actual, y descarta los valores pendientes. No es «deshacer todo». Si falla una operación durante el proceso, las anteriores no se revierten. Si la respuesta es incierta, usa <strong>Recargar estado e historial</strong> y comprueba qué se guardó antes de volver a cargar valores.</p>
+{%- endif -%}

@@ -200,15 +200,14 @@ def _build_tad_description(summary: str, introduction: str) -> str:
     return s or i
 
 
-def _resolve_method_explanation(operation_label: str, structure_title: str) -> str:
+def _resolve_method_explanation(key: str, structure_id: str, structure_title: str) -> str:
     """Build a method explanation shown before each C snippet."""
-    key = _normalize_operation_name(operation_label)
-    if structure_title == "Cola de Prioridad":
+    if structure_id == "priority_queue":
         if key == "desencolar":
             return "Selecciona el nodo con menor número de prioridad; los empates respetan la llegada. Desconecta y libera el candidato, ajustando los extremos cuando corresponda."
         if key == "frente":
             return "Consulta el candidato de menor número de prioridad, con desempate por llegada; puede no ser el primer nodo físico de la cadena."
-    if structure_title == "Montículo Binario" and key == "limpiar":
+    if structure_id == "binary_heap" and key == "limpiar":
         return "Libera el arreglo interno del montículo y lo reinicializa para volver a operar; este TAD no utiliza nodos enlazados."
     text = _METHOD_EXPLANATIONS.get(key, "").strip()
     if text:
@@ -289,7 +288,7 @@ def _enrich_help_with_c_code(help_data: dict, structure_id: str) -> dict:
         c_methods.append(
             {
                 "operation": operation_label,
-                "explanation": _resolve_method_explanation(operation_label, structure_title),
+                "explanation": _resolve_method_explanation(key, structure_id, structure_title),
                 "code": snippet,
                 "c_symbol": c_symbol,
                 "available": key in operation_map,
@@ -304,7 +303,7 @@ def _enrich_help_with_c_code(help_data: dict, structure_id: str) -> dict:
         c_methods.append(
             {
                 "operation": key,
-                "explanation": _resolve_method_explanation(key, structure_title),
+                "explanation": _resolve_method_explanation(key, structure_id, structure_title),
                 "code": snippet,
                 "c_symbol": c_symbol,
                 "available": True,

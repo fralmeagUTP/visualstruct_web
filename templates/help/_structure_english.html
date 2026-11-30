@@ -1,0 +1,111 @@
+{% from "help/_graph_limits.html" import graph_limits with context %}
+{% set guided = {
+  'stack': ('Stack', 'Push 10, 20, and 30. Predict which value will leave first, then pop once.', 'The result is 30. The top moves to 20; the previous node is freed. Three pushes preserve last-in, first-out order (LIFO).', 'Do not treat a returned -1 as proof that the stack was empty; -1 can also be a stored value.'),
+  'queue': ('Queue', 'Enqueue 10, 20, and 30. Predict the front, then dequeue. Repeat until the queue is empty.', 'The first result is 10. Check that the front advances and that both front and rear become null when the last item is removed (FIFO).', 'Moving the front must not lose the remaining chain. The rear does not move until the queue becomes empty.'),
+  'priority_queue': ('Priority queue', 'Enqueue value 24 with priority 3, then value 40 with priority 1, then value 62 with priority 1. Read the front and then dequeue.', 'The result is 40: a lower priority number is served first, and equal priorities are served in arrival order. Enqueue still appends in arrival order.', 'Priority is separate from the stored value. Do not assume the physically first node is always removed.'),
+  'linked_list': ('Linked list', 'Append 10, 20, 30, and 20. Find every position of 20, then delete its first occurrence.', 'The matches are at positions 2 and 4. After the first removal, 10 still leads to 30 and then to 20.', 'Positions shown in the interface start at 1. Distinguish deleting the first match from deleting the first node.'),
+  'circular_list': ('Circular list', 'Append 10, 20, and 30. Remove the first node and then follow the links through one cycle.', 'The start becomes 20 and the tail 30 links back to 20. Stop once you return to the start.', 'A nonempty circular list does not end at NULL. If the only node is removed, the list becomes empty.'),
+  'sublist': ('Sublist', 'Add parents 10 and 20. Add children 11 and 12 to 10, then child 21 to 20. Query children of 10.', 'Only 11 and 12 are returned. Deleting parent 10 should free its own children without disturbing parent 20.', 'A parent and a child are different fields. The same child value can be meaningful under a different parent.'),
+  'abb': ('Binary search tree (BST)', 'Insert 30, 20, 40, and 10, then search for 10. Predict the next branch before each comparison.', 'The path is 30 → 20 → 10. The left subtree has smaller values; the right subtree has larger values. A query does not change the structure.', 'Duplicate keys are rejected. In-order traversal returns keys in ascending order; it does not balance the tree.'),
+  'avl': ('AVL tree', 'Insert 30, 20, and 10 into an empty AVL tree. Predict whether the last insertion requires a rotation.', 'A right rotation restores balance around 30. The root becomes 20. The in-order sequence remains 10, 20, 30.', 'Judge the balance after all pointer writes have completed. A single intermediate frame may show a temporary imbalance.'),
+  'red_black': ('Red-black tree', 'Insert 30, 20, and 10. Step through the recoloring and rotations; then validate the tree.', 'The root is black, red nodes have no red children, and each root-to-null path has the same black height.', 'A color change alone is not a new operation. The C source uses NULL for a black leaf; the view may display NIL.'),
+  'binary_heap': ('Binary min-heap', 'Insert 30, 10, 20, and 5. Inspect the root, then extract it and watch the repair.', 'The root is 5. Extraction may move the last item to the root and sift it down. Each parent is no larger than its children.', 'The array represents levels of the heap, not a sorted sequence. Equal values are allowed.'),
+  'graph': ('Weighted graph', 'Build an undirected graph with vertices 1, 2, and 3; add 1–2 with weight 4, 2–3 with weight 2, and 1–3 with weight 9. Find the shortest path from 1 to 3.', 'The shortest path is 1 → 2 → 3 with cost 6. BFS follows levels, Dijkstra and Bellman–Ford minimize path weight, and Prim and Kruskal build a minimum spanning tree.', 'Dijkstra rejects negative weights. Bellman–Ford reports reachable negative cycles. Prim and Kruskal require a connected, undirected graph.'),
+  'hash_table': ('Hash table', 'Create a table of capacity 5. Insert key 1 with value 10, then key 1 with value 20. Look it up and test a different key that collides.', 'The value for key 1 is 20 and the update adds no entry. Collisions are resolved by searching within the bucket chain.', 'Keys and values are 32-bit integers. The visualizer supports 1 to 128 buckets; it does not resize automatically.'),
+  'sorting_array': ('Array sorting', 'Enter 4, 1, 3, and 2. Run Bubble Sort in Step by step mode. Recreate the same starting array and compare with Insertion Sort.', 'Both runs end with 1, 2, 3, 4, but comparisons, writes, and intermediate states differ. Count comparisons and swaps separately.', 'The visualizer accepts 1 to 80 signed 32-bit integers. Counting Sort and Binsort require a value range of at most 1,000,000.')
+} %}
+{% set exercise = guided[structure_id] %}
+<section class="help-localized-guide" lang="en">
+  <h2>{{ exercise[0] }}</h2>
+  {% if help_data.summary and help_text(help_data.summary) != help_data.summary %}
+  <p>{{ help_text(help_data.summary) }}</p>
+  {% endif %}
+  <section class="help-source-download">
+    <h3>Try it and predict the result</h3>
+    <ol>
+      <li>{{ exercise[1] }}</li>
+      <li>Enable <strong>Step by step</strong> before running if you want to examine the trace. Watch the highlighted C line and compare your prediction with the next state.</li>
+      <li>{{ exercise[2] }}</li>
+    </ol>
+    <p><strong>Common mistake:</strong> {{ exercise[3] }}</p>
+    <a class="btn" href="{{ exercise_url }}">Open the visualizer</a>
+  </section>
+  {% with english_contract_reference = true %}
+  {% include "help/_execution_guide.html" %}
+  {% endwith %}
+  {% if structure_id == 'sorting_array' and help_data.supported_algorithms %}
+  <section><h3>Choose a sorting method</h3>
+    {% for method in help_data.supported_algorithms %}
+    <details>
+      <summary>{{ help_text(method.label) }}</summary>
+      <p>{{ help_text(method.summary) }}</p>
+      <p><strong>Learning objective:</strong> {{ help_text(method.objective) }}</p>
+      <ul>{% for criterion in method.mastery %}<li>{{ help_text(criterion) }}</li>{% endfor %}</ul>
+      <p><strong>Common mistake:</strong> {{ help_text(method.common_error) }}</p>
+      <p><strong>Complexity:</strong> best {{ method.theory.best }}, average {{ method.theory.average }}, worst {{ method.theory.worst }}, memory {{ method.theory.memory }}.
+        {{ 'Stable.' if method.theory.stable else 'Not stable.' }} {{ 'In place.' if method.theory.in_place else 'Uses auxiliary storage.' }}</p>
+    </details>
+    {% endfor %}
+  </section>
+  {% endif %}
+  {% if help_data.learning_guide %}
+  {% set guide = help_data.learning_guide %}
+  <details>
+    <summary>In depth: invariants, memory and cost</summary>
+    <h3>How to reason about the algorithm</h3>
+    <p>{{ help_text(guide.objective) }}</p><p>{{ help_text(guide.strategy) }}</p>
+    <h4>Invariants to check</h4>
+    <ul>{% for item in guide.invariants %}<li>{{ help_text(item) }}</li>{% endfor %}</ul>
+    <h4>Memory and ownership</h4><p>{{ help_text(guide.memory) }}</p>
+    <h4>Cost and input size</h4>
+    <p>Cost describes how work grows with input size, not how long the animation takes.
+    {% if structure_id == 'graph' %}V is the number of vertices and E is the number of arcs.{% else %}n is the number of entries and α is entries divided by capacity.{% endif %}</p>
+    <ul>{% for name, cost in guide.complexity.items() %}<li><strong>{{ help_text(name) }}:</strong> {{ help_text(cost) }}{% if structure_id == 'hash_table' %} for one key. Listing, statistics and clearing scan buckets and chains.{% endif %}</li>{% endfor %}</ul>
+    <h4>Common mistakes</h4><ul>{% for item in guide.common_errors %}<li>{{ help_text(item) }}</li>{% endfor %}</ul>
+    <h4>Applications</h4><ul>{% for item in guide.applications %}<li>{{ help_text(item) }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% if help_data.glossary %}<details><summary>Glossary</summary>
+    <dl>{% for term, definition in help_data.glossary.items() %}<dt>{{ help_text(term) }}</dt><dd>{{ help_text(definition) }}</dd>{% endfor %}</dl></details>{% endif %}
+  {% if help_data.teacher_guide %}<details><summary>Teaching suggestions</summary>
+    <ul>{% for item in help_data.teacher_guide %}<li>{{ help_text(item) }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if help_data.book_contract %}<details><summary>Book implementation contract</summary>
+    {% if structure_id == 'graph' %}<p>{{ graph_limits() }}</p>{% endif %}
+    <ul>{% for item in help_data.book_contract %}<li>{{ help_text(item) }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if help_data.contract_notes %}<details><summary>Operation contract</summary>
+    <ul>{% for item in help_data.contract_notes %}<li>{{ help_text(item) }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if help_data.keyboard %}<details><summary>Keyboard controls</summary>
+    <ul>{% for item in help_data.keyboard %}<li>{{ help_text(item) }}</li>{% endfor %}</ul></details>{% endif %}
+  {% set translated_limits = help_data.pending_operations | map('string') | list if help_data.pending_operations else [] %}
+  {% if translated_limits %}
+  <details><summary>Scope and limits</summary>
+    <ul>{% for item in translated_limits if help_text(item) != item %}<li>{{ help_text(item) }}</li>{% endfor %}</ul></details>
+  {% endif %}
+  {% with english_contract_reference = true %}
+  {% include "help/_operation_contracts.html" %}
+  {% if structure_id not in ['graph', 'hash_table', 'sorting_array'] %}
+    {% include "help/_technical_notes.html" %}
+  {% endif %}
+  {% endwith %}
+  {% if help_data.source_download %}
+  <section class="help-source-download">
+    <h3>Download the original C source</h3>
+    <p>The files retain their original names and symbols. Compile your own main program with the matching C source and header.</p>
+    <div class="help-source-actions">
+      <a class="btn" href="{{ url_for('help.download_tad_source', structure_id=structure_id, file_kind='source') }}" download="{{ help_data.source_download.source_name }}">Download {{ help_data.source_download.source_name }}</a>
+      <a class="btn secondary" href="{{ url_for('help.download_tad_source', structure_id=structure_id, file_kind='header') }}" download="{{ help_data.source_download.header_name }}">Download {{ help_data.source_download.header_name }}</a>
+    </div>
+    {% if help_data.source_download.dependencies %}
+    <p>Dependencies: {% for dependency in help_data.source_download.dependencies %}<a href="{{ url_for('help.structure_help', structure_id=dependency, lang='en') }}">{{ 'FIFO queue' if dependency == 'queue' else dependency }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+  {% if help_data.c_methods %}
+  <section><h3>Original C methods and call examples</h3>
+    <p>These examples are the original program text, not translated versions. Function and operation identifiers are unchanged.</p>
+    {% for method in help_data.c_methods %}
+    <details><summary><code>{{ method.operation }}</code> · C code</summary>{% include "help/_method_english.html" %}<pre class="didactic-code">{{ method.code }}</pre></details>
+    {% endfor %}
+  </section>
+  {% endif %}
+</section>

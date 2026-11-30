@@ -8,6 +8,7 @@ for(const kind of ['abb','avl','red_black','binary_heap'])for(const finalOnly of
  const messages=[],calls=[];const oldState={items:[4,2]},oldHistory=[{operation:'insertar',payload:{value:4}}];
  const response={success:false,message:'El campo valor debe ser un número entero.',visual_state:oldState,history:oldHistory,execution_trace:{steps:[],[marker]:marker==='validation'?{accepted:false}:false}};
  const context={pendingExecution:false,setSimulationButtonsEnabled:()=>{},resetButton:{disabled:false},form:{dataset:{operateUrl:'/operate'}},
+  hRequestHeaders:()=>({"Content-Type":"application/json"}),hText:(es)=>es,
   fetch:async()=>({json:async()=>response}),showHierMessage:(text,success)=>messages.push({text,success}),simStatus:{textContent:''},
   model:{id:kind,visual_state:oldState,history:oldHistory},pageState:{modelId:kind,visualState:oldState},consoleState:{resultMessage:null},
   tracePlayer:{pause:()=>calls.push('pause'),loadTrace:()=>calls.push('loadTrace'),reset:()=>calls.push('reset')},

@@ -731,31 +731,45 @@
       .join("");
   }
 
-    function setStatus(statusElement, text) {
-      if (!statusElement) {
+    const renderedLocaleText = new WeakMap();
+    const trackedLocaleText = new Set();
+    function languageText(es, en) { return {es, en}; }
+    function paintLocaleText(element, value) {
+      if (!element) return;
+      if (!value || typeof value !== "object" || !("es" in value && "en" in value)) {
+        element.textContent = value || "";
+        trackedLocaleText.delete(element);
         return;
       }
-      statusElement.textContent = text || "";
+      const locale = document.documentElement.dataset.vsLocale === "en" ? "en" : "es";
+      const painted = value[locale];
+      element.textContent = painted;
+      trackedLocaleText.add(element);
+      renderedLocaleText.set(element, { value, painted });
+    }
+    document.addEventListener("visualstruct:locale-change", () => {
+      for (const element of trackedLocaleText) {
+        const saved = renderedLocaleText.get(element);
+        // Do not overwrite custom text another visualizer already replaced.
+        if (!element.isConnected || element.textContent !== saved.painted) {
+          trackedLocaleText.delete(element);
+        } else {
+          paintLocaleText(element, saved.value);
+        }
+      }
+    });
+    function setStatus(statusElement, text) {
+      paintLocaleText(statusElement, text);
     }
 
     function stepStatusText(step, currentIndex, totalSteps) {
-      let status = `Paso ${currentIndex}/${totalSteps}`;
       const debug = step && typeof step.debug === "object" ? step.debug : null;
-      if (!debug) {
-        return status;
-      }
-      const stage = String(debug.stage || "").trim();
-      const note = String(debug.note || "").trim();
-      if (stage && note) {
-        return `${status} - ${stage}: ${note}`;
-      }
-      if (stage) {
-        return `${status} - ${stage}`;
-      }
-      if (note) {
-        return `${status} - ${note}`;
-      }
-      return status;
+      const stage = String(debug?.stage || "").trim();
+      const note = String(debug?.note || "").trim();
+      // Preserve original trace metadata until each message has a localized ID.
+      const detail = stage && note ? ` - ${stage}: ${note}` : stage || note ? ` - ${stage || note}` : "";
+      return languageText(`Paso ${currentIndex}/${totalSteps}${detail}`,
+                          `Step ${currentIndex}/${totalSteps}${detail}`);
     }
 
   function createTracePlayer(options) {
@@ -802,7 +816,7 @@
       }
       const safeCurrent = Math.max(0, Number.isFinite(current) ? Number(current) : 0);
       const safeTotal = Math.max(0, Number.isFinite(total) ? Number(total) : 0);
-      counterElement.textContent = `Paso: ${safeCurrent}/${safeTotal}`;
+      paintLocaleText(counterElement, languageText(`Paso: ${safeCurrent}/${safeTotal}`, `Step: ${safeCurrent}/${safeTotal}`));
     }
 
     function resetVisualLines() {
@@ -919,7 +933,7 @@
 
     async function _playLoop(fromStart) {
       if (!trace || !Array.isArray(trace.steps) || !trace.steps.length) {
-        setStatus(statusElement, "No hay traza para reproducir.");
+        setStatus(statusElement, languageText("No hay traza para reproducir.", "No trace to play."));
         return;
       }
       if (fromStart) {
@@ -942,7 +956,7 @@
       }
       if (cursor >= trace.steps.length - 1) {
         playing = false;
-        setStatus(statusElement, `Simulación completada (${trace.steps.length} pasos).`);
+        setStatus(statusElement, languageText(`Simulación completada (${trace.steps.length} pasos).`, `Simulation completed (${trace.steps.length} steps).`));
       }
     }
 
@@ -955,7 +969,7 @@
       if (!trace) {
         resetVisualLines();
         setCounter(0, 0);
-        setStatus(statusElement, "No hay traza cargada.");
+        setStatus(statusElement, languageText("No hay traza cargada.", "No trace loaded."));
         emitCursorChange("load", null);
         return;
       }
@@ -969,7 +983,7 @@
         applyStateSnapshot(firstStep);
       }
       setCounter(0, trace.steps.length);
-      setStatus(statusElement, `Simulación lista: ${trace.steps.length} pasos.`);
+      setStatus(statusElement, languageText(`Simulación lista: ${trace.steps.length} pasos.`, `Simulation ready: ${trace.steps.length} steps.`));
       emitCursorChange("load", firstStep);
     }
 
@@ -982,7 +996,7 @@
         clearLineClasses(clearLines);
       }
       setCounter(0, 0);
-      setStatus(statusElement, message || "Ejecuta una operación para generar la simulación.");
+      setStatus(statusElement, message || languageText("Ejecuta una operación para generar la simulación.", "Run an operation to generate a simulation."));
       emitCursorChange("clear", null);
     }
 
@@ -993,7 +1007,7 @@
       playing = false;
       playToken += 1;
       if (!silent) {
-        setStatus(statusElement, "Simulación pausada.");
+        setStatus(statusElement, languageText("Simulación pausada.", "Simulation paused."));
       }
     }
 
@@ -1009,18 +1023,18 @@
         applyStateSnapshot(firstStep);
       }
       setCounter(0, trace.steps.length);
-      setStatus(statusElement, `Simulación reiniciada (${trace.steps.length} pasos).`);
+      setStatus(statusElement, languageText(`Simulación reiniciada (${trace.steps.length} pasos).`, `Simulation reset (${trace.steps.length} steps).`));
       emitCursorChange("reset", firstStep);
     }
 
     async function step() {
       if (!trace || !Array.isArray(trace.steps) || !trace.steps.length) {
-        setStatus(statusElement, "No hay traza para avanzar.");
+        setStatus(statusElement, languageText("No hay traza para avanzar.", "No trace to step forward through."));
         return false;
       }
       pause(true);
       if (cursor >= trace.steps.length - 1) {
-        setStatus(statusElement, "Simulación completada. Ingresa nuevos datos para continuar.");
+        setStatus(statusElement, languageText("Simulación completada. Ingresa nuevos datos para continuar.", "Simulation completed. Enter new data to continue."));
         return false;
       }
       return _advanceOne(false, playToken);
@@ -1028,12 +1042,12 @@
 
     function prev() {
       if (!trace || !Array.isArray(trace.steps) || !trace.steps.length) {
-        setStatus(statusElement, "No hay traza para retroceder.");
+        setStatus(statusElement, languageText("No hay traza para retroceder.", "No trace to step back through."));
         return false;
       }
       pause(true);
       if (cursor < 0) {
-        setStatus(statusElement, "Ya estás en el inicio de la simulación.");
+        setStatus(statusElement, languageText("Ya estás en el inicio de la simulación.", "You are already at the start of the simulation."));
         return false;
       }
       if (cursor === 0) {
@@ -1044,7 +1058,7 @@
           applyStateSnapshot(firstStep);
         }
         setCounter(0, trace.steps.length);
-        setStatus(statusElement, `Paso 0/${trace.steps.length}`);
+        setStatus(statusElement, languageText(`Paso 0/${trace.steps.length}`, `Step 0/${trace.steps.length}`));
         emitCursorChange("prev_to_start", firstStep);
         return true;
       }
@@ -1064,7 +1078,7 @@
 
     function seek(targetIndex) {
       if (!trace || !Array.isArray(trace.steps) || !trace.steps.length) {
-        setStatus(statusElement, "No hay traza para navegar.");
+        setStatus(statusElement, languageText("No hay traza para navegar.", "No trace to navigate."));
         return false;
       }
       pause(true);
@@ -1076,7 +1090,7 @@
         const firstStep = trace.steps[0] || null;
         if (firstStep) applyStateSnapshot(firstStep);
         setCounter(0, trace.steps.length);
-        setStatus(statusElement, `Paso 0/${trace.steps.length}`);
+        setStatus(statusElement, languageText(`Paso 0/${trace.steps.length}`, `Step 0/${trace.steps.length}`));
         emitCursorChange("seek", firstStep);
         return true;
       }

@@ -2,6 +2,9 @@
 (function (scope) {
   "use strict";
   const selected = new Map();
+  const activeFrames = new Map();
+  const isEnglish = () => document.documentElement?.dataset?.vsLocale === "en";
+  const local = (es, en) => isEnglish() ? en : es;
   const esc = (text) => String(text ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const rules = {
     stack: "El último valor que entra es el primero que sale (LIFO).",
@@ -102,6 +105,153 @@
       eliminar_inicio: "Retirar el primer nodo y reconectar el último con el nuevo inicio; si era el único, dejar la lista vacía."
     }
   };
+  const rulesEn = {
+    stack: "The last value added is the first to come out (LIFO).",
+    queue: "The first value added is the first to come out (FIFO).",
+    priority_queue: "A lower number means higher priority. Ties are served in arrival order (FIFO).",
+    linked_list: "Each link must preserve the order of the nodes that follow it.",
+    circular_list: "The last node links back to the first. Stop traversal when it reaches the start again.",
+    sublist: "Each child belongs to the sublist of one specific parent.",
+    abb: "Smaller values go left and larger values go right.",
+    avl: "Search order holds, and the heights of the children differ by at most one.",
+    red_black: "Search order and the color rules hold after each completed operation.",
+    binary_heap: "In this min-heap, each parent is no greater than its children. The array is not fully sorted.",
+    hash_table: "The key determines the bucket. Search within that bucket's chain to resolve collisions.",
+    graph: "The graph's vertices and edges are distinct from temporary marks used by the algorithm.",
+    sorting_array: "All array values are preserved. The result is ordered from smallest to largest."
+  };
+  const goalsEn = {
+    insertar: "Find the correct position for the value and link it there.",
+    eliminar: "Locate the value and reconnect the structure without losing the other nodes.",
+    buscar: "Follow the search path until the value is found or confirmed absent.",
+    altura: "Compute the height from the subtrees without inserting or removing nodes.",
+    contar_hojas: "Count only nodes without children.",
+    minimo: "Find the smallest value without changing the tree.",
+    maximo: "Find the largest value without changing the tree.",
+    inorden: "Visit the left subtree, the root, and the right subtree in that order.",
+    preorden: "Visit the root, the left subtree, and the right subtree in that order.",
+    postorden: "Visit the left subtree, the right subtree, and the root in that order.",
+    apilar: "Create a node and make it the new top of the stack.",
+    desapilar: "Remove the top of the stack and retain the link to the next node.",
+    encolar: "Add an item according to the queue's service order.",
+    desencolar: "Remove the front item and update the queue's links.",
+    limpiar: "Free the nodes and leave the structure empty.",
+    clear: "Empty the chains without destroying the table.",
+    destroy_table: "Free the hash table and its buckets.",
+    insertar_inicio: "Link the new node before the first node.",
+    insertar_final: "Link the new node after the last node.",
+    insertar_padre: "Create the parent node with an empty sublist.",
+    insertar_hijo: "Find the parent and add the child to its sublist.",
+    eliminar_padre: "Remove the parent and free its sublist as well.",
+    eliminar_hijo: "Remove the child from the specified parent's sublist.",
+    invertir: "Reverse the links while keeping the list circular.",
+    validar: "Check the rules of the structure without modifying its data.",
+    insert: "Compute the bucket and look for the key before inserting or updating its value.",
+    get: "Look for the key in its bucket and retrieve its value if found.",
+    contains: "Check whether the key is present without changing the table.",
+    remove: "Find the key and remove its node without breaking the chain.",
+    create_table: "Create the buckets for an empty table.",
+    run_bfs: "Traverse the graph level by level using a queue.",
+    run_dfs: "Follow one path deeper before backtracking.",
+    run_dijkstra: "Select the smallest tentative distance and examine its edges. Weights must be nonnegative.",
+    run_bellman_ford: "Relax the edges and check for a reachable negative cycle.",
+    run_prim: "Extend the tree along a minimum-weight edge to a new vertex.",
+    run_kruskal: "Consider edges by weight and accept only those that do not create a cycle.",
+    insert_vertex: "Add the vertex without creating any edges yet.",
+    remove_vertex: "Remove the vertex and all of its incident edges.",
+    insert_edge: "Connect the source and destination with the specified weight.",
+    remove_edge: "Remove the connection between the source and destination.",
+    create_graph: "Create an empty graph of the selected type.",
+    clear_graph: "Remove all vertices and edges from the graph.",
+    extraer_raiz: "Remove the root and restore the parent-child priority order.",
+    raiz: "Read the root without removing it.",
+    frente: "Read the next item to be served without removing it.",
+    mostrar: "Traverse the list and display its values in order without changing links.",
+    buscar_elemento: "Traverse the list and display every position of the requested value.",
+    buscar_posiciones: "Find every position of the value; positions in the interface start at one.",
+    eliminar_elemento: "Remove the first matching value and reconnect its neighbors.",
+    eliminar_primero: "Remove the first matching value, which need not be the first node.",
+    eliminar_repetidos: "Remove all occurrences of the specified value, including the first.",
+    eliminar_inicio: "Remove the first node and update the start of the list.",
+    eliminar_final: "Remove the last node and restore the preceding node's link.",
+    eliminar_posicion: "Remove the node at the specified one-based position.",
+    lista_insertar_elemento: "Position 1 inserts at the start. For a larger position, insert after the indicated node.",
+    insertar_posicion: "Insert before the specified position; position 1 is the start.",
+    insertar_elemento: "Position 1 inserts at the start. Otherwise, use before (-1) or after (0).",
+    primero: "Read the first value without removing its node.",
+    ultimo: "Reach the final node and read its value without removing it.",
+    hijos_de: "Find the parent and read only the values in its sublist.",
+    a_lista: "Read the heap's underlying array in level order without sorting it or removing items.",
+    exists_vertex: "Check whether the vertex exists without changing the graph.",
+    exists_edge: "Check for an edge from source to destination, respecting its direction.",
+    list_vertices: "Display the current vertices without changing the graph.",
+    list_edges: "Display the edges and their weights without changing the graph.",
+    neighbors: "Find the vertex's neighbors, using outgoing edges in a directed graph.",
+    edge_weight: "Read the weight of the specified edge without changing it.",
+    generate_random_graph: "Create a random graph with the requested number of vertices.",
+    keys: "Traverse the buckets and read all stored keys.",
+    values: "Traverse the buckets and read the stored values without modifying the table.",
+    items: "Traverse the buckets and read each key-value pair.",
+    stats: "Read table capacity, entry count, and occupancy without changing the table.",
+    create_array: "Validate the integers and replace the array with the supplied values.",
+    generate_random_array: "Create a random array with the requested size and bounds.",
+    select_algorithm: "Choose the algorithm. Selecting one does not sort the array yet.",
+    run: "Apply the selected algorithm and watch how it changes the array.",
+    step: "View the previous or next step of the sort.",
+    reset: "Restore the array, selection, and sorting history to their initial state.",
+    intercambio: "Compare pairs and exchange values that are out of order.",
+    seleccion: "Select the smallest remaining item and put it into position.",
+    insercion: "Insert each value into the portion that is already sorted.",
+    burbuja: "Compare neighbors and move larger values toward the end.",
+    shell: "Sort with progressively smaller gaps until the gap is one.",
+    quicksort: "Partition around a pivot and sort each partition.",
+    mergesort: "Split the array and merge the sorted portions.",
+    heapsort: "Build a heap and use successive extractions to sort the values.",
+    counting_sort: "Count occurrences and rebuild the array using those frequencies.",
+    binsort: "Use Counting Sort to order values by frequency.",
+    radixsort: "Sort by digits, handling negative and nonnegative values separately."
+  };
+  const structureGoalsEn = {
+    priority_queue: {
+      encolar: "Append in arrival order without physically reordering the nodes by priority.",
+      desencolar: "Scan the queue and remove the node with the lowest priority number, even if it is in the middle. On a tie, serve the earliest arrival.",
+      frente: "Find the lowest priority number and read the value without removing it. On a tie, choose the earliest arrival."
+    },
+    binary_heap: {
+      insertar: "Append the value and sift it up while it is smaller than its parent.",
+      extraer_raiz: "Remove the minimum, move the last value to the root, and sift it down to restore the min-heap.",
+      raiz: "Read the minimum at the root without removing it.",
+      limpiar: "Empty the heap; do not traverse it as a linked list."
+    },
+    queue: { encolar: "Append a node at the rear. The front still holds the next value to come out." },
+    circular_list: {
+      insertar_inicio: "Insert at the start and preserve the circular link from last to first.",
+      insertar_final: "Insert at the end and link the new node back to the first.",
+      eliminar_inicio: "Remove the first node and link the last to the new start. If it was the only node, leave the list empty."
+    }
+  };
+  const operationNamesEn = {
+    insertar: "Insert", eliminar: "Delete", buscar: "Search", altura: "Height", contar_hojas: "Count leaves",
+    minimo: "Minimum", maximo: "Maximum", inorden: "In-order traversal", preorden: "Pre-order traversal", postorden: "Post-order traversal",
+    apilar: "Push", desapilar: "Pop", encolar: "Enqueue", desencolar: "Dequeue", limpiar: "Clear", clear: "Clear chains",
+    destroy_table: "Destroy table", insertar_inicio: "Insert at start", insertar_final: "Append", insertar_padre: "Insert parent",
+    insertar_hijo: "Insert child", eliminar_padre: "Delete parent", eliminar_hijo: "Delete child", invertir: "Reverse", validar: "Validate",
+    insert: "Insert or update", get: "Get value", contains: "Check for key", remove: "Remove key", create_table: "Create table",
+    run_bfs: "Run BFS", run_dfs: "Run DFS", run_dijkstra: "Run Dijkstra", run_bellman_ford: "Run Bellman–Ford",
+    run_prim: "Run Prim", run_kruskal: "Run Kruskal", insert_vertex: "Insert vertex", remove_vertex: "Remove vertex",
+    insert_edge: "Insert edge", remove_edge: "Remove edge", create_graph: "Create graph", clear_graph: "Clear graph", extraer_raiz: "Extract root",
+    raiz: "Read root", frente: "Read front", mostrar: "Show values", buscar_elemento: "Search for value", buscar_posiciones: "Find positions",
+    eliminar_elemento: "Delete by value", eliminar_primero: "Delete first match", eliminar_repetidos: "Delete all matches", eliminar_inicio: "Delete first node",
+    eliminar_final: "Delete last node", eliminar_posicion: "Delete at position", lista_insertar_elemento: "Insert by position",
+    insertar_posicion: "Insert at position", insertar_elemento: "Insert at position", primero: "Read first value", ultimo: "Read last value",
+    hijos_de: "Read children", a_lista: "Read as array", exists_vertex: "Check for vertex", exists_edge: "Check for edge", list_vertices: "List vertices",
+    list_edges: "List edges", neighbors: "List neighbors", edge_weight: "Read edge weight", generate_random_graph: "Generate random graph",
+    keys: "List keys", values: "List values", items: "List entries", stats: "Show statistics", create_array: "Create array",
+    generate_random_array: "Generate random array", select_algorithm: "Select algorithm", run: "Run sorting algorithm", step: "View sorting step",
+    reset: "Reset", intercambio: "Exchange Sort", seleccion: "Selection Sort", insercion: "Insertion Sort", burbuja: "Bubble Sort",
+    shell: "Shell Sort", quicksort: "Quicksort", mergesort: "Merge Sort", heapsort: "Heap Sort",
+    counting_sort: "Counting Sort", binsort: "Binsort", radixsort: "Radix Sort"
+  };
   const panels = {
     hier: ["path", "stack", "invariant", "variables", "memory", "relations"],
     seq: ["condition", "variable", "pointer", "heap", "call"],
@@ -111,10 +261,10 @@
   function sentences(value) {
     return String(value || "").split(/(?<=[.!?])\s+|\n+/).map(s => s.trim()).filter(Boolean);
   }
-  function paint(prefix, points, detail, technical = false) {
+  function paint(prefix, points, detail, technical = false, original = false) {
     const target = document.getElementById(prefix === "sorting" ? "sorting-pedagogy-narration" : `${prefix}-pedagogy-summary`);
     if (!target) return;
-    target.innerHTML = `<ul class="contextual-help-points">${points.map(([label, value]) => `<li><strong>${esc(label)}:</strong> ${esc(value)}</li>`).join("")}</ul>` + (detail ? `<details class="contextual-help-reference"><summary>${technical ? "Registro técnico de este paso" : "Explicación completa de este paso"}</summary><p>${esc(detail)}</p></details>` : "");
+    target.innerHTML = `<ul class="contextual-help-points">${points.map(([label, value]) => `<li><strong>${esc(label)}:</strong> ${esc(value)}</li>`).join("")}</ul>` + (detail ? `<details class="contextual-help-reference"><summary>${original ? "Original trace notes (Spanish)" : technical ? local("Registro técnico de este paso", "Technical record for this step") : local("Explicación completa de este paso", "Full explanation for this step")}</summary><p${original ? ' lang="es"' : ""}>${esc(detail)}</p></details>` : "");
   }
   function showPanels(prefix, active) {
     (panels[prefix] || []).forEach(name => {
@@ -126,14 +276,48 @@
   }
   function operation(prefix, model, name) {
     const meta = [...(model.operations || []), ...(model.algorithms || [])].find(item => (item.name || item.id) === name);
-    const label = meta?.label || name || "Seleccionar operación";
+    const label = isEnglish() ? (meta?.label_en || operationNamesEn[name] || "Selected operation") : (meta?.label || name || "Seleccionar operación");
     const structure = model.id || (prefix === "sorting" ? "sorting_array" : prefix);
-    const goal = structureGoals[structure]?.[name] || goals[name] || `${label}: observar su resultado y los pasos necesarios en ${model.name || "la estructura"}.`;
+    const goal = isEnglish()
+      ? (structureGoalsEn[structure]?.[name] || goalsEn[name] || "Inspect the result and the steps needed to produce it.")
+      : (structureGoals[structure]?.[name] || goals[name] || `${label}: observar su resultado y los pasos necesarios en ${model.name || "la estructura"}.`);
+    const rule = isEnglish() ? rulesEn[structure] : rules[structure];
+    activeFrames.delete(prefix);
     selected.set(prefix, { model, name });
-    paint(prefix, [[label, goal], ["Regla a observar", rules[structure] || "Cada paso debe conservar los datos que la operación no modifica."], ["Ahora", "Prepara la operación y avanza con «Siguiente paso». Aún no hay instrucciones ejecutadas."]]);
+    paint(prefix, [[label, goal], [local("Regla a observar", "Rule to observe"), rule || local("Cada paso debe conservar los datos que la operación no modifica.", "Each step must preserve any data the operation does not change.")], [local("Ahora", "Now"), local("Prepara la operación y avanza con «Siguiente paso». Aún no hay instrucciones ejecutadas.", "Prepare the operation and use Next step to advance. No instructions have run yet.")]]);
     showPanels(prefix, false);
   }
+  const conceptsEn = {
+    statement:"Execute the C statement", parameter:"Receive a parameter", write:"Write a value",
+    declare:"Declare a variable", operand:"Evaluate an operand", scope_enter:"Enter a block",
+    scope_exit:"Leave a block", "scope exit":"Leave a block", break:"Exit the loop",
+    api_publication:"Publish the result to the app", "api publication":"Publish the result to the app",
+    api_projection:"Update the app view", compare:"Evaluate a condition", condition:"Evaluate a condition",
+    comparison:"Compare values", assignment:"Update a value", swap:"Swap values", call:"Call a function",
+    allocation:"Allocate memory", allocate:"Allocate memory", free:"Free memory", link:"Link the nodes",
+    loop:"Check the loop", output:"Show a result", invariant:"Check the structure's invariant",
+    phase:"Advance through the algorithm", read:"Read a value", initialize:"Initialize the state",
+    return:"Return from the function"
+  };
+  function phaseLabelEn(value) {
+    if (value?.phase?.label_en) return value.phase.label_en;
+    const id = String(value?.phase?.id || "").toLowerCase();
+    if (/^scope[_ -](enter|exit)$/.test(id)) return conceptsEn[id.replace(/[- ]/, "_")];
+    if (/initial|before_call/.test(id)) return "Before starting";
+    if (/entry|enter/.test(id)) return "Enter the function";
+    if (/(?:^|[-_])caller$/.test(id)) return "Continue in the calling function";
+    if (/return|exit|end/.test(id)) return "Finish the function";
+    const code = String(value?.source?.line_text || "");
+    if (/(?:->|\b)(cantidad|size|count|tamano|tamanio)\s*(?:\+\+|--|[+\-]=)/.test(code)) return "Update the item count";
+    if (String(value?.phase?.label || "").toLowerCase() === "link" || value?.concept === "link") {
+      const field = code.match(/->\s*([A-Za-z_]\w*)\s*=(?!=)/)?.[1];
+      if (field) return /^(sgte|siguiente|next|ant|anterior|prev|izq|izquierda|izquierdo|der|derecha|derecho|hijo|padre)$/.test(field)
+        ? "Update a link" : "Update a node's data";
+    }
+    return conceptsEn[value?.concept] || conceptsEn[id] || "Execute the statement";
+  }
   function phaseLabel(value) {
+    if (isEnglish()) return phaseLabelEn(value);
     const id = String(value?.phase?.id || "").toLowerCase();
     const label = String(value?.phase?.label || "");
     if (/initial|before_call/.test(id)) return "Antes de comenzar";
@@ -165,18 +349,22 @@
     if (!state || typeof state !== "object") return "";
     if (Array.isArray(state.items)) {
       const values = state.items.map(item => typeof item === "object" ? item.value : item);
-      if (values.every(item => item == null || typeof item !== "object")) return `Estado de la estructura: [${values.slice(0, 8).join(", ")}${values.length > 8 ? ", …" : ""}] (${values.length} elementos).`;
+      if (values.every(item => item == null || typeof item !== "object")) return `${local("Estado de la estructura", "Structure state")}: [${values.slice(0, 8).join(", ")}${values.length > 8 ? ", …" : ""}] (${values.length} ${local("elementos", values.length === 1 ? "item" : "items")}).`;
     }
-    if (Number.isInteger(state.size)) return `La estructura tiene ${state.size} elementos.`;
+    if (Number.isInteger(state.size)) return local(`La estructura tiene ${state.size} elementos.`, `The structure has ${state.size} ${state.size === 1 ? "item" : "items"}.`);
     return "";
   }
   function frame(prefix, value, level) {
     if (!value) {
+      activeFrames.delete(prefix);
       const current = selected.get(prefix);
       if (current) operation(prefix, current.model, current.name);
       return;
     }
-    const narration = value.narration?.[level] || value.narration?.basic || value.narration?.intermediate || "";
+    activeFrames.set(prefix, { value, level });
+    const spanishNarration = value.narration?.[level] || value.narration?.basic || value.narration?.intermediate || "";
+    const englishNarration = value.narration_en?.[level] || value.narration_en?.basic || value.narration_en?.intermediate || "";
+    const narration = local(spanishNarration, englishNarration);
     const rawBits = sentences(narration);
     const bits = rawBits.filter(bit => !technicalNarration(bit));
     const condition = value.condition;
@@ -188,22 +376,43 @@
     ]);
     const changed = !ended && Array.isArray(value.variables) ? value.variables.filter(v => v.changed && (!isModelMetadata(String(v.name)) || declaredNames.has(v.name))) : [];
     const describe = (datum, item) => {
-      if (prefix === "sorting" && scope.SortingMemoryFormat) return scope.SortingMemoryFormat.value(datum, item);
+      if (!isEnglish() && prefix === "sorting" && scope.SortingMemoryFormat) return scope.SortingMemoryFormat.value(datum, item);
       if (Array.isArray(datum)) return `[${datum.slice(0, 6).join(", ")}${datum.length > 6 ? ", …" : ""}]`;
-      if (datum && typeof datum === "object") return "estado compuesto (ver detalle técnico)";
-      return String(datum ?? "sin valor");
+      if (datum && typeof datum === "object") return local("estado compuesto (ver detalle técnico)", "compound state (see technical details)");
+      return String(datum ?? local("sin valor", "no value"));
     };
-    const displayName = name => ({size: "Cantidad de elementos", empty: "Estructura vacía"})[name] || name;
-    const goal = value.phase?.goal && !technicalNarration(value.phase.goal) ? value.phase.goal : "";
-    const fallback = bits[0] || goal || "Observa la instrucción resaltada y su efecto en la estructura.";
-    const change = ended ? `Termina el ámbito de esta función. ${stateSummary(value) || "Los datos de los locales dejan de estar disponibles; esto no implica liberar los nodos."}`
-      : changed.length ? changed.slice(0, 2).map(v => `${displayName(v.name)}: ${v.previous == null ? "sin valor previo registrado" : describe(v.previous, {})} → ${describe(v.value, v)}`).join("; ") : fallback;
-    const rawReason = condition?.consequence || bits[1];
+    const displayName = name => ({size: local("Cantidad de elementos", "Item count"), empty: local("Estructura vacía", "Structure is empty")})[name] || name;
+    const phaseGoal = local(value.phase?.goal, value.phase?.goal_en);
+    const goal = phaseGoal && !technicalNarration(phaseGoal) ? phaseGoal : "";
+    const fallback = bits[0] || goal || local("Observa la instrucción resaltada y su efecto en la estructura.", "Observe the highlighted statement and its effect on the structure.");
+    const change = ended ? `${local("Termina el ámbito de esta función.", "This function's scope ends.")} ${stateSummary(value) || local("Los datos de los locales dejan de estar disponibles; esto no implica liberar los nodos.", "Local values are no longer available; this does not free any nodes.")}`
+      : changed.length ? changed.slice(0, 2).map(v => `${displayName(v.name)}: ${v.previous == null ? local("sin valor previo registrado", "no previous value recorded") : describe(v.previous, {})} → ${describe(v.value, v)}`).join("; ") : fallback;
+    const booleanOutcome = isEnglish() && typeof condition?.result === "boolean"
+      ? `The condition evaluates to ${condition.result ? "true" : "false"}.` : "";
+    const rawReason = local(condition?.consequence, condition?.consequence_en) || bits[1] || booleanOutcome;
     const reason = rawReason && !technicalNarration(rawReason) ? rawReason : "";
-    const points = [["Paso actual", phaseLabel(value)], [changed.length ? "Cambio" : "Qué ocurre", change]];
-    if (reason && reason !== change && !ended) points.push(["Por qué", reason]);
-    paint(prefix, points, rawBits.length > 2 || changed.length || ended || technicalNarration(narration) ? narration : "", technicalNarration(narration));
+    const points = [[local("Paso actual", "Current step"), phaseLabel(value)], [changed.length ? local("Cambio", "What changed") : local("Qué ocurre", "What happens"), change]];
+    if (reason && reason !== change && !ended) points.push([local("Por qué", "Why"), reason]);
+    // Untranslated trace records are preserved, not relabeled as translated.
+    const original = isEnglish() && !englishNarration && !!spanishNarration;
+    const detail = original ? spanishNarration : rawBits.length > 2 || changed.length || ended || technicalNarration(narration) ? narration : "";
+    paint(prefix, points, detail, technicalNarration(narration), original);
     showPanels(prefix, true);
   }
+  document.addEventListener?.("visualstruct:locale-change", () => {
+    // Rendering only: the selected operation, active trace and cursor stay intact.
+    for (const prefix of new Set([...selected.keys(), ...activeFrames.keys()])) {
+      const target = document.getElementById(prefix === "sorting" ? "sorting-pedagogy-narration" : `${prefix}-pedagogy-summary`);
+      const previous = target?.querySelector?.(".contextual-help-reference");
+      const summaryFocused = previous?.querySelector("summary") === document.activeElement && !!previous;
+      const active = activeFrames.get(prefix);
+      const current = selected.get(prefix);
+      if (active) frame(prefix, active.value, active.level);
+      else if (current) operation(prefix, current.model, current.name);
+      const next = target?.querySelector?.(".contextual-help-reference");
+      if (next && previous?.open) next.open = true;
+      if (next && summaryFocused) next.querySelector("summary")?.focus();
+    }
+  });
   scope.ContextualHelp = { operation, frame, sentences, phaseLabel };
 }(window));

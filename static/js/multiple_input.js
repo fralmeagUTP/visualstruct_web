@@ -2,50 +2,53 @@
 (function (root) {
   'use strict';
   const operations = Object.freeze({stack:'apilar', queue:'encolar', linked_list:'insertar_final', circular_list:'insertar_final', abb:'insertar', avl:'insertar', red_black:'insertar', binary_heap:'insertar'});
+  const locale = () => root.document?.documentElement?.dataset?.vsLocale === 'en' ? 'en' : 'es';
+  const tr = (es,en) => locale()==='en' ? en : es;
   const unique = new Set(['abb','avl','red_black']);
-  function parse(text, structure, existing = []) {
+  function parse(text, structure, existing = [], language = locale()) {
+    const inLang = (es,en) => language==='en' ? en : es;
     const parts = String(text).split(',');
     const errors = [], values = [], seen = new Set(existing.map(Number));
-    if (parts.length > 50) errors.push('Máximo 50 valores por lote; divide la lista.');
+    if (parts.length > 50) errors.push(inLang('Máximo 50 valores por lote; divide la lista.','Maximum 50 values per batch; split the list.'));
     parts.forEach((raw, index) => {
       const token = raw.trim(), position = index + 1;
-      if (!token) { errors.push(`Posición ${position}: falta un valor${index === parts.length - 1 && parts.length > 1 ? ' (coma final)' : ''}.`); return; }
-      if (!/^[+-]?\d+$/.test(token)) { errors.push(`Posición ${position}: «${token}» no es un entero decimal.`); return; }
+      if (!token) { errors.push(inLang(`Posición ${position}: falta un valor${index === parts.length - 1 && parts.length > 1 ? ' (coma final)' : ''}.`,`Position ${position}: a value is missing${index === parts.length - 1 && parts.length > 1 ? ' (trailing comma)' : ''}.`)); return; }
+      if (!/^[+-]?\d+$/.test(token)) { errors.push(inLang(`Posición ${position}: «${token}» no es un entero decimal.`,`Position ${position}: “${token}” is not a decimal integer.`)); return; }
       const value = Number(token);
-      if (!Number.isSafeInteger(value) || value < -2147483648 || value > 2147483647) { errors.push(`Posición ${position}: fuera del rango int32.`); return; }
-      if (unique.has(structure) && seen.has(value)) errors.push(`Posición ${position}: ${value} está repetido en la lista o ya existe en el árbol; este TAD no admite duplicados.`);
+      if (!Number.isSafeInteger(value) || value < -2147483648 || value > 2147483647) { errors.push(inLang(`Posición ${position}: fuera del rango int32.`,`Position ${position}: outside the int32 range.`)); return; }
+      if (unique.has(structure) && seen.has(value)) errors.push(inLang(`Posición ${position}: ${value} está repetido en la lista o ya existe en el árbol; este TAD no admite duplicados.`,`Position ${position}: ${value} is duplicated in this list or already in the tree. This ADT does not allow duplicates.`));
       seen.add(value); values.push(value);
     });
     return {values, errors, valid: errors.length === 0};
   }
   // No polling and no mutation retry. Each next() is an explicit transition.
   function createQueue(adapter, notify = () => {}) {
-    const s = {phase:'idle', values:[], index:0, confirmed:0, mode:'normal', stopRequested:false, playing:false, message:''};
+    const s = {phase:'idle', values:[], index:0, confirmed:0, mode:'normal', stopRequested:false, playing:false, message:'', messageEn:''};
     let busy = false, playGeneration = 0, batchGeneration = 0;
     const active = () => ['request','trace','uncertain'].includes(s.phase);
     const emit = () => notify({...s, values:s.values.slice(), busy, active:active()});
-    function finish(phase, message) { s.phase=phase; s.playing=false; s.message=message; emit(); }
+    function finish(phase, message, messageEn) { s.phase=phase; s.playing=false; s.message=message; s.messageEn=messageEn; emit(); }
     function finishTrace() { adapter.player?.pause(true); if (s.mode === 'step' && adapter.player?.hasTrace()) adapter.player.seek(adapter.player.getTotalSteps()-1); }
     async function send(generation = batchGeneration) {
       if (generation !== batchGeneration || busy || s.stopRequested || s.index >= s.values.length) return;
-      busy=true; s.phase='request'; s.message='Esperando confirmación del servidor…'; emit();
+      busy=true; s.phase='request'; s.message='Esperando confirmación del servidor…'; s.messageEn='Waiting for the server to confirm…'; emit();
       let data;
       try { data=await adapter.execute(s.values[s.index], s.mode === 'normal'); } catch (_) { data=null; }
       busy=false;
       if (!data || typeof data.success !== 'boolean') {
-        finish('uncertain', `Respuesta incierta para el valor ${s.index+1} (${s.values[s.index]}). Confirmados: ${s.confirmed}. No se reintentará; se descartaron los pendientes. Recarga para consultar estado e historial antes de decidir qué falta.`); return;
+        finish('uncertain', `Respuesta incierta para el valor ${s.index+1} (${s.values[s.index]}). Confirmados: ${s.confirmed}. No se reintentará; se descartaron los pendientes. Recarga para consultar estado e historial antes de decidir qué falta.`, `Response uncertain for value ${s.index+1} (${s.values[s.index]}). Confirmed: ${s.confirmed}. It will not retry; remaining values were discarded. Reload state and history to determine what is still needed.`); return;
       }
       if (!data.success) {
         if (data.execution_trace?.execution_started === true) finishTrace();
-        finish('failed', `Se detuvo en el valor ${s.index+1}: ${data.message || 'operación rechazada'}. Confirmados: ${s.confirmed}; pendientes descartados. No se deshace lo anterior.`); return;
+        finish('failed', `Se detuvo en el valor ${s.index+1}: ${data.message || 'operación rechazada'}. Confirmados: ${s.confirmed}; pendientes descartados. No se deshace lo anterior.`, `Stopped at value ${s.index+1}: the server rejected this operation. Confirmed: ${s.confirmed}; remaining values discarded. Earlier operations are not undone.${data.message ? ' Original server message (Spanish): '+data.message : ''}`); return;
       }
       s.confirmed++;
-      if (s.stopRequested) { finishTrace(); finish('stopped', `Detenido: ${s.confirmed} operaciones confirmadas; ${s.values.length-s.confirmed} pendientes descartadas. La operación aceptada se conserva.`); return; }
+      if (s.stopRequested) { finishTrace(); finish('stopped', `Detenido: ${s.confirmed} operaciones confirmadas; ${s.values.length-s.confirmed} pendientes descartadas. La operación aceptada se conserva.`, `Stopped: ${s.confirmed} confirmed; ${s.values.length-s.confirmed} discarded. The accepted operation is preserved.`); return; }
       if (s.mode === 'step' && adapter.player?.getTotalSteps() > 0) {
-        adapter.player.reset(); s.phase='trace'; s.message='Operación ya aceptada. Navega su traza; al finalizar, confirma Siguiente valor.'; emit();
+        adapter.player.reset(); s.phase='trace'; s.message='Operación ya aceptada. Navega su traza; al finalizar, confirma Siguiente valor.'; s.messageEn='The operation has been accepted. Step through its trace, then confirm Next value when finished.'; emit();
       } else {
         s.index++;
-        if (s.index === s.values.length) finish('done', `Completado: ${s.confirmed} de ${s.values.length} operaciones confirmadas, en el orden indicado.`);
+        if (s.index === s.values.length) finish('done', `Completado: ${s.confirmed} de ${s.values.length} operaciones confirmadas, en el orden indicado.`, `Completed: ${s.confirmed} of ${s.values.length} operations confirmed in the requested order.`);
         else { s.phase='trace'; emit(); await new Promise(resolve => setTimeout(resolve, 0)); if (generation === batchGeneration && !s.stopRequested) await send(generation); }
       }
     }
@@ -53,14 +56,14 @@
       state: () => ({...s, busy, active:active()}),
       async start(values, mode) {
         if (active() || busy || !values.length) return;
-        Object.assign(s,{values:values.slice(), index:0, confirmed:0, mode, stopRequested:false, playing:false, message:''});
+        Object.assign(s,{values:values.slice(), index:0, confirmed:0, mode, stopRequested:false, playing:false, message:'', messageEn:''});
         batchGeneration++; adapter.player?.pause(true); await send(batchGeneration);
       },
       async next() {
         if (busy || s.phase !== 'trace' || s.mode !== 'step' || s.playing) return;
-        if (!adapter.player.isAtEnd()) { busy=true; emit(); await adapter.player.step(); busy=false; if(s.stopRequested) { finishTrace(); finish('stopped', `Detenido: ${s.confirmed} operaciones confirmadas; ${s.values.length-s.confirmed} pendientes descartadas.`); } else emit(); return; }
+        if (!adapter.player.isAtEnd()) { busy=true; emit(); await adapter.player.step(); busy=false; if(s.stopRequested) { finishTrace(); finish('stopped', `Detenido: ${s.confirmed} operaciones confirmadas; ${s.values.length-s.confirmed} pendientes descartadas.`, `Stopped: ${s.confirmed} operations confirmed; ${s.values.length-s.confirmed} discarded.`); } else emit(); return; }
         s.index++;
-        if (s.index === s.values.length) finish('done', `Completado: ${s.confirmed} de ${s.values.length} operaciones confirmadas.`);
+        if (s.index === s.values.length) finish('done', `Completado: ${s.confirmed} de ${s.values.length} operaciones confirmadas.`, `Completed: ${s.confirmed} of ${s.values.length} operations confirmed.`);
         else await send();
       },
       prev() { if (busy || s.phase !== 'trace' || s.mode !== 'step' || s.playing) return; adapter.player.prev(); emit(); },
@@ -72,8 +75,8 @@
       stop() {
         if (!active() || s.phase === 'uncertain') return;
         playGeneration++; s.stopRequested=true; s.playing=false; adapter.player?.pause(true);
-        if (busy) { s.message='Deteniendo después de la operación en curso; no se enviarán más valores.'; emit(); return; }
-        finishTrace(); finish('stopped', `Detenido: ${s.confirmed} operaciones confirmadas; ${s.values.length-s.confirmed} pendientes descartadas. La operación aceptada se conserva.`);
+        if (busy) { s.message='Deteniendo después de la operación en curso; no se enviarán más valores.'; s.messageEn='Stopping after the current operation; no further values will be sent.'; emit(); return; }
+        finishTrace(); finish('stopped', `Detenido: ${s.confirmed} operaciones confirmadas; ${s.values.length-s.confirmed} pendientes descartadas. La operación aceptada se conserva.`, `Stopped: ${s.confirmed} confirmed; ${s.values.length-s.confirmed} discarded. The accepted operation is preserved.`);
       },
     };
   }
@@ -102,7 +105,29 @@
       <small>Una llamada al TAD por valor. Detener conserva la operación ya aceptada y descarta pendientes; no deshace el lote. No uses otra pestaña de esta sesión para modificar el mismo TAD durante la carga.</small>`;
     adapter.form.insertAdjacentElement('afterend', panel);
     const el=id=>panel.querySelector('#multiple-'+id), input=el('values');
-    el('rule').textContent = (operation==='insertar_final' ? 'Se agrega al final, en el orden escrito. ' : operation==='apilar' ? 'Se apila en el orden escrito; el último queda en el tope. ' : operation==='encolar' ? 'Se encola en el orden escrito. ' : 'Se inserta en el orden escrito. ') + (unique.has(adapter.model.id) ? 'Este árbol no admite duplicados.' : 'Este TAD permite valores repetidos.');
+    function paintLabels() {
+      panel.lang = locale();
+      const captions = {
+        "summary":["Agregar varios valores · lote independiente","Add multiple values · separate batch"],
+        "label":["Valores separados por comas (máximo 50)","Comma-separated values (maximum 50)"],
+        "#multiple-load":["Cargar valores","Load values"],
+        "#multiple-step":["Agregar lote paso a paso","Add batch step by step"],
+        "#multiple-prev":["Paso anterior","Previous step"],
+        "#multiple-play":["Reproducir traza","Play trace"],
+        "#multiple-pause":["Pausar","Pause"],
+        "#multiple-stop":["Detener lote","Stop batch"],
+        "#multiple-reconcile":["Recargar estado e historial (sin reintentar)","Reload state and history (without retrying)"],
+        "small":["Una llamada al TAD por valor. Detener conserva la operación ya aceptada y descarta pendientes; no deshace el lote. No uses otra pestaña de esta sesión para modificar el mismo TAD durante la carga.","One ADT call per value. Stop preserves the accepted call and discards pending values; it does not undo the batch. Do not modify this ADT in another tab of the same session during loading."],
+      };
+      for (const [selector,pair] of Object.entries(captions)) panel.querySelector(selector).textContent=tr(...pair);
+      const rule = operation==='insertar_final' ? tr('Se agrega al final, en el orden escrito. ','Values are appended in the order entered. ')
+        : operation==='apilar' ? tr('Se apila en el orden escrito; el último queda en el tope. ','Values are pushed in the order entered; the last value is on top. ')
+        : operation==='encolar' ? tr('Se encola en el orden escrito. ','Values are enqueued in the order entered. ')
+        : tr('Se inserta en el orden escrito. ','Values are inserted in the order entered. ');
+      el('rule').textContent=rule+(unique.has(adapter.model.id) ?
+        tr('Este árbol no admite duplicados.','This tree does not allow duplicates.') :
+        tr('Este TAD permite valores repetidos.','This ADT allows repeated values.'));
+    }
     let locked=false, submittedInput=false, priorSelection=null;
     function restoreIndividualForm() {
       if (!priorSelection) return;
@@ -131,14 +156,14 @@
     };
     function preview() {
       const parsed=parse(input.value,adapter.model.id,adapter.model.visual_state?.traversals?.inorden||[]);
-      el('preview').textContent=parsed.valid ? `${parsed.values.length} valores · ${operation==='apilar' ? 'Se apilarán' : operation==='encolar' ? 'Se encolarán' : 'Se insertarán'} en este orden: ${parsed.values.join(' → ')}. No ejecuta la operación individual seleccionada.` : parsed.errors.join(' ');
+      el('preview').textContent=parsed.valid ? tr(`${parsed.values.length} valores · ${operation==='apilar' ? 'Se apilarán' : operation==='encolar' ? 'Se encolarán' : 'Se insertarán'} en este orden: ${parsed.values.join(' → ')}. No ejecuta la operación individual seleccionada.`, `${parsed.values.length} values · ${operation==='apilar' ? 'Push' : operation==='encolar' ? 'Enqueue' : 'Insert'} in this order: ${parsed.values.join(' → ')}. This does not run the selected individual operation.`) : parsed.errors.join(' ');
       el('load').disabled=locked || submittedInput || !parsed.valid || adapter.isBusy(); el('step').disabled=el('load').disabled;
       input.setAttribute('aria-invalid',String(!parsed.valid)); return parsed;
     }
     root.MultipleInput.stateChanged=()=>{
       if(locked) return;
       if(queue.state().phase==='idle') { preview(); return; }
-      submittedInput=false; el('status').textContent='La estructura cambió después del lote; revisa el estado y el historial actuales.'; preview();
+      submittedInput=false; el('status').textContent=tr('La estructura cambió después del lote; revisa el estado y el historial actuales.','The structure changed after this batch. Review its current state and history.'); preview();
     };
     const queue=createQueue(adapter,s=>{
       lock(s.active);
@@ -149,19 +174,28 @@
       el('prev').disabled ||= adapter.player.getCursor()<0;
       el('play').disabled ||= adapter.player.isAtEnd(); el('pause').disabled=!s.playing;
       el('stop').disabled=s.stopRequested;
-      el('next').textContent=adapter.player.isAtEnd() ? (s.index===s.values.length-1 ? 'Finalizar lote' : 'Siguiente valor') : 'Siguiente paso';
       el('reconcile').hidden=s.phase!=='uncertain';
-      el('status').textContent=`${s.active ? `Valor ${Math.min(s.index+1,s.values.length)} de ${s.values.length} · ${s.values[s.index]} · ` : ''}${s.message}`;
+      paintQueueMessage(s);
+    });
+    function paintQueueMessage(s) {
+      el('next').textContent=adapter.player.isAtEnd() ?
+        (s.index===s.values.length-1 ? tr('Finalizar lote','Finish batch') : tr('Siguiente valor','Next value')) : tr('Siguiente paso','Next step');
+      const pos=Math.min(s.index+1,s.values.length);
+      const prefix=s.active ? tr(`Valor ${pos} de ${s.values.length} · ${s.values[s.index]} · `,
+        `Value ${pos} of ${s.values.length} · ${s.values[s.index]} · `) : '';
+      el('status').textContent=prefix+tr(s.message,s.messageEn || s.message);
       if (!s.active) {
         if(submittedInput) {
-          el('preview').textContent=`${s.values.length} valores · Orden solicitado: ${s.values.join(' → ')}`;
+          el('preview').textContent=tr(`${s.values.length} valores · Orden solicitado: ${s.values.join(' → ')}`,
+            `${s.values.length} values · Requested order: ${s.values.join(' → ')}`);
           el('load').disabled=true; el('step').disabled=true; input.setAttribute('aria-invalid','false');
         } else preview();
-        el('status').textContent += ' Tu selección individual se conserva; introduce un valor nuevo para otra operación. Edita la lista para preparar otro lote.';
+        if(s.phase!=='idle') el('status').textContent += tr(' Tu selección individual se conserva; introduce un valor nuevo para otra operación. Edita la lista para preparar otro lote.',
+          ' Your original operation choice was retained. Enter a new value for another operation, or edit the list to prepare another batch.');
       }
-    });
+    }
     function guard(event) {
-      if (!locked) return;
+      if (!locked || event.target.closest?.(".vh-languages a")) return;
       if (panel.contains(event.target)) {
         // Local buttons keep native Enter/Space, but must not reach the old global trace shortcuts.
         if(event.type==='keydown' && !event.target.matches('input,textarea')) {
@@ -199,12 +233,14 @@
         window.sessionStorage.removeItem(key); panel.open=true;
         setTimeout(()=>{
           if(adapter.player.hasTrace()) adapter.player.seek(adapter.player.getTotalSteps()-1);
-          el('status').textContent=`Estado e historial consultados de nuevo al servidor, sin repetir operaciones. La respuesta del valor ${prior.index+1} (${prior.values[prior.index]}) fue incierta: contrasta el historial y la estructura antes de introducir únicamente lo que falte.`;
+          el('status').textContent=tr(`Estado e historial consultados de nuevo al servidor, sin repetir operaciones. La respuesta del valor ${prior.index+1} (${prior.values[prior.index]}) fue incierta: contrasta el historial y la estructura antes de introducir únicamente lo que falte.`, `State and history were fetched again without rerunning operations. The response for value ${prior.index+1} (${prior.values[prior.index]}) was uncertain. Compare history and the structure before entering only the values that remain.`);
           adapter.sync?.();
         },0);
       }
     } catch (_) { /* storage is optional */ }
-    preview(); return queue;
+    paintLabels(); preview();
+    document.addEventListener('visualstruct:locale-change', () => { paintLabels(); paintQueueMessage(queue.state()); });
+    return queue;
   }
   root.MultipleInput={parse,createQueue,mount,fetchUnit,operations};
   if(typeof module!=='undefined' && module.exports) module.exports=root.MultipleInput;

@@ -1,261 +1,262 @@
+{% from "help/_contract_translate.html" import tr with context -%}
 <section class="help-technical-reference">
-<h3>Referencia avanzada por operación</h3>
-<p>Abre sólo el tema que estás estudiando. Estos detalles distinguen el contrato C, su representación visual y las funciones auxiliares de la aplicación.</p>
+<h3>{{ tr("Referencia avanzada por operación"|safe, "Advanced reference by operation"|safe) }}</h3>
+<p>{{ tr("Abre sólo el tema que estás estudiando. Estos detalles distinguen el contrato C, su representación visual y las funciones auxiliares de la aplicación."|safe, "Open the topic you are studying. These details distinguish the C contract, its visual representation, and the app's helper functions."|safe) }}</p>
 {% if structure_id == 'stack' %}
-<details><summary>Representación, enlaces y consultas</summary>
+<details><summary>{{ tr("Representación, enlaces y consultas"|safe, "Representation, links, and queries"|safe) }}</summary>
 <ul>
-<li>Estructura LIFO (Last In, First Out): el último nodo en entrar queda en el TOPE y es el primero en salir.</li>
-<li>En la simulación observa cómo se crea el nodo auxiliar, se enlaza al tope actual y luego se reasigna el puntero principal de la pila.</li>
+<li>{{ tr("Estructura LIFO (Last In, First Out): el último nodo en entrar queda en el TOPE y es el primero en salir."|safe, "LIFO (last in, first out): the last node added becomes the top and is the first to leave."|safe) }}</li>
+<li>{{ tr("En la simulación observa cómo se crea el nodo auxiliar, se enlaza al tope actual y luego se reasigna el puntero principal de la pila."|safe, "Watch the simulation allocate an auxiliary node, link it to the current top, and then reassign the stack's main pointer."|safe) }}</li>
 </ul></details>
 {% endif %}
 {% if structure_id == 'queue' %}
-<details><summary>Representación, enlaces y consultas</summary>
+<details><summary>{{ tr("Representación, enlaces y consultas"|safe, "Representation, links, and queries"|safe) }}</summary>
 <ul>
-<li>Estructura FIFO (First In, First Out): el primer nodo en entrar queda al frente y sale primero.</li>
-<li>En la animación revisa las reasignaciones de frente/atrás y verifica que al quedar vacía ambos extremos vuelvan al estado nulo.</li>
+<li>{{ tr("Estructura FIFO (First In, First Out): el primer nodo en entrar queda al frente y sale primero."|safe, "FIFO (first in, first out): the first node added is at the front and leaves first."|safe) }}</li>
+<li>{{ tr("En la animación revisa las reasignaciones de frente/atrás y verifica que al quedar vacía ambos extremos vuelvan al estado nulo."|safe, "Follow front and rear pointer assignments and check that both become null when the queue is empty."|safe) }}</li>
 </ul></details>
 {% endif %}
 {% if structure_id == 'priority_queue' %}
-<details><summary>Representación, enlaces y consultas</summary>
+<details><summary>{{ tr("Representación, enlaces y consultas"|safe, "Representation, links, and queries"|safe) }}</summary>
 <ul>
-<li>Estructura FIFO por nivel de prioridad: se atiende primero el elemento con menor valor numérico de prioridad y, en empate, se conserva el orden de llegada.</li>
-<li>La inserción conserva el orden de llegada; la selección recorre la cadena y compara prioridades.</li>
+<li>{{ tr("Estructura FIFO por nivel de prioridad: se atiende primero el elemento con menor valor numérico de prioridad y, en empate, se conserva el orden de llegada."|safe, "This queue preserves FIFO order within a priority level. The lowest numeric priority is served first, with ties broken by arrival order."|safe) }}</li>
+<li>{{ tr("La inserción conserva el orden de llegada; la selección recorre la cadena y compara prioridades."|safe, "Insertion preserves arrival order. Selection scans the chain and compares priorities."|safe) }}</li>
 </ul></details>
 {% endif %}
 {% if structure_id == 'linked_list' %}
-<details><summary>Representación, enlaces y consultas</summary>
+<details><summary>{{ tr("Representación, enlaces y consultas"|safe, "Representation, links, and queries"|safe) }}</summary>
 <ul>
-<li>Secuencia lineal de nodos enlazados por referencias al siguiente.</li>
-<li>En el simulador debes seguir el avance de punteros auxiliares para inserciones/eliminaciones por posición, verificando que *lista (HEAD) siempre conserve la conectividad.</li>
-<li>Para limpiar, lista_limpiar desconecta la cabeza con q y la libera en cada vuelta.</li>
+<li>{{ tr("Secuencia lineal de nodos enlazados por referencias al siguiente."|safe, "A linear sequence of nodes linked by references to the next node."|safe) }}</li>
+<li>{{ tr("En el simulador debes seguir el avance de punteros auxiliares para inserciones/eliminaciones por posición, verificando que *lista (HEAD) siempre conserve la conectividad."|safe, "Follow auxiliary pointers as nodes are inserted or removed by position. Check that *lista (HEAD) keeps the chain connected."|safe) }}</li>
+<li>{{ tr("Para limpiar, lista_limpiar desconecta la cabeza con q y la libera en cada vuelta."|safe, "To clear the list, lista_limpiar uses q to unlink the head and frees it on each iteration."|safe) }}</li>
 </ul></details>
 {% endif %}
 {% if structure_id == 'circular_list' %}
-<details><summary>Contratos C y resultados</summary>
-<p>Las operaciones con retorno booleano distinguen éxito y rechazo mediante true/false. En una lista circular no vacía se conserva cola-&gt;sgte == cabeza al terminar; los enlaces transitorios se estudian dentro de la operación.</p>
-<p>Buscar posiciones devuelve el total de coincidencias aunque el arreglo de salida sea menor. NULL y capacidad 0 permiten contar sin escribir posiciones; copiar valores, en cambio, devuelve cuántos valores se copiaron dentro de la capacidad disponible.</p>
-<p>Una reserva fallida no enlaza un nodo parcial ni cambia cantidad o extremos. Destruir libera los nodos propios y deja los extremos en NULL. No confundas un registro histórico de memoria con un nodo vivo.</p>
+<details><summary>{{ tr("Contratos C y resultados"|safe, "C contracts and results"|safe) }}</summary>
+<p>{{ tr("Las operaciones con retorno booleano distinguen éxito y rechazo mediante true/false. En una lista circular no vacía se conserva cola-&gt;sgte == cabeza al terminar; los enlaces transitorios se estudian dentro de la operación."|safe, "Operations with a boolean return distinguish success and rejection using true or false. After an operation, a nonempty circular list retains cola-&gt;sgte == cabeza. Intermediate links can be inspected while stepping."|safe) }}</p>
+<p>{{ tr("Buscar posiciones devuelve el total de coincidencias aunque el arreglo de salida sea menor. NULL y capacidad 0 permiten contar sin escribir posiciones; copiar valores, en cambio, devuelve cuántos valores se copiaron dentro de la capacidad disponible."|safe, "Find positions returns the full match count even if the output array is smaller. NULL and zero capacity allow counting without writing positions. Copy values instead returns the number actually copied within the available capacity."|safe) }}</p>
+<p>{{ tr("Una reserva fallida no enlaza un nodo parcial ni cambia cantidad o extremos. Destruir libera los nodos propios y deja los extremos en NULL. No confundas un registro histórico de memoria con un nodo vivo."|safe, "A failed allocation does not link a partial node or change the count or endpoints. Destroy frees owned nodes and leaves the endpoints NULL. A historical memory record is not a live node."|safe) }}</p>
 </details>
-<details><summary>Representación, enlaces y consultas</summary>
+<details><summary>{{ tr("Representación, enlaces y consultas"|safe, "Representation, links, and queries"|safe) }}</summary>
 <ul>
-<li>Lista enlazada circular donde el último nodo apunta nuevamente al primero.</li>
-<li>La interpretación paso a paso muestra cada escritura; el cierre del ciclo se restablece al terminar cada alta/baja de nodos para evitar rupturas o ciclos inválidos.</li>
+<li>{{ tr("Lista enlazada circular donde el último nodo apunta nuevamente al primero."|safe, "A circular linked list in which the last node points back to the first."|safe) }}</li>
+<li>{{ tr("La interpretación paso a paso muestra cada escritura; el cierre del ciclo se restablece al terminar cada alta/baja de nodos para evitar rupturas o ciclos inválidos."|safe, "The step-by-step view shows each write. The cycle is closed again when insertion or removal finishes, avoiding broken or invalid cycles."|safe) }}</li>
 </ul></details>
 {% endif %}
 {% if structure_id == 'sublist' %}
-<details><summary>Representación, enlaces y consultas</summary>
+<details><summary>{{ tr("Representación, enlaces y consultas"|safe, "Representation, links, and queries"|safe) }}</summary>
 <ul>
-<li>Estructura jerárquica secuencial: cada nodo padre mantiene su propia sublista de hijos.</li>
-<li>En la animación observa dos niveles de punteros (padres e hijos) y valida que cada operación afecte solo la rama correspondiente sin corromper otras sublistas.</li>
-<li>Listar hijos conserva la consulta exitosa en el historial tras recargar, sin volver a ejecutarla.</li>
-<li>El programa principal mostrado está completo: cópialo en main.c; ya incluye stdio.h y tad_sublista.h, y compila junto con el archivo C descargado.</li>
-<li>La aplicación copia como máximo 1024 hijos por consulta.</li>
-<li>El arreglo de consulta tiene capacidad suficiente según las inserciones previas; su contenido se obtiene ejecutando el C.</li>
+<li>{{ tr("Estructura jerárquica secuencial: cada nodo padre mantiene su propia sublista de hijos."|safe, "A sequential hierarchy: each parent node keeps its own sublist of children."|safe) }}</li>
+<li>{{ tr("En la animación observa dos niveles de punteros (padres e hijos) y valida que cada operación afecte solo la rama correspondiente sin corromper otras sublistas."|safe, "Follow the two pointer levels, parents and children, and verify that an operation changes only its own branch without corrupting other sublists."|safe) }}</li>
+<li>{{ tr("Listar hijos conserva la consulta exitosa en el historial tras recargar, sin volver a ejecutarla."|safe, "An accepted List children query stays in history after reloading, without running again."|safe) }}</li>
+<li>{{ tr("El programa principal mostrado está completo: cópialo en main.c; ya incluye stdio.h y tad_sublista.h, y compila junto con el archivo C descargado."|safe, "The main program shown is complete. Save it as main.c; it already includes stdio.h and tad_sublista.h, and compiles alongside the downloaded C source."|safe) }}</li>
+<li>{{ tr("La aplicación copia como máximo 1024 hijos por consulta."|safe, "The app copies at most 1,024 children per query."|safe) }}</li>
+<li>{{ tr("El arreglo de consulta tiene capacidad suficiente según las inserciones previas; su contenido se obtiene ejecutando el C."|safe, "The query array is sized for previous insertions. Its contents are obtained by executing the C code."|safe) }}</li>
 </ul></details>
 {% endif %}
 {% if structure_id == 'abb' %}
-<details><summary>Orden del árbol</summary>
+<details><summary>{{ tr("Orden del árbol"|safe, "Tree ordering"|safe) }}</summary>
 <ul>
-<li>Árbol binario de búsqueda sin duplicados: todo valor menor va al subárbol izquierdo y todo valor mayor al derecho.</li>
-<li>En la simulación revisa la ruta de comparaciones y confirma que la propiedad de orden se preserve después de cada inserción o eliminación.</li>
+<li>{{ tr("Árbol binario de búsqueda sin duplicados: todo valor menor va al subárbol izquierdo y todo valor mayor al derecho."|safe, "A binary search tree without duplicates: every smaller value goes into the left subtree and every larger value into the right."|safe) }}</li>
+<li>{{ tr("En la simulación revisa la ruta de comparaciones y confirma que la propiedad de orden se preserve después de cada inserción o eliminación."|safe, "Follow comparisons in the simulation and check that ordering still holds after each insertion or deletion."|safe) }}</li>
 </ul></details>
-<details><summary>Buscar</summary>
+<details><summary>{{ tr("Buscar"|safe, "Search"|safe) }}</summary>
 <ul>
-<li>Buscar retorna un puntero prestado o NULL en C; la interfaz expone encontrado o no encontrado como booleano, sin error por ausencia.</li>
-<li>El llamador equivalente mostrado contextualiza esa conversión y no agrega otro método al C/H descargado.</li>
+<li>{{ tr("Buscar retorna un puntero prestado o NULL en C; la interfaz expone encontrado o no encontrado como booleano, sin error por ausencia."|safe, "In C, Search returns a borrowed pointer or NULL. The app exposes a found/not-found boolean without treating absence as an error."|safe) }}</li>
+<li>{{ tr("El llamador equivalente mostrado contextualiza esa conversión y no agrega otro método al C/H descargado."|safe, "The equivalent caller explains that conversion; it does not add another method to the downloadable C source or header."|safe) }}</li>
 </ul></details>
-<details><summary>Mínimo y máximo</summary>
+<details><summary>{{ tr("Mínimo y máximo"|safe, "Minimum and maximum"|safe) }}</summary>
 <ul>
-<li>Mínimo y máximo recorren enlaces con while, sin recursión ni mutación; retornan un alias prestado.</li>
-<li>En C, árbol vacío retorna NULL; el wrapper consulta el TAD y convierte ese retorno en un error de interfaz.</li>
+<li>{{ tr("Mínimo y máximo recorren enlaces con while, sin recursión ni mutación; retornan un alias prestado."|safe, "Minimum and Maximum follow links with while without recursion or mutation, returning a borrowed alias."|safe) }}</li>
+<li>{{ tr("En C, árbol vacío retorna NULL; el wrapper consulta el TAD y convierte ese retorno en un error de interfaz."|safe, "In C an empty tree returns NULL. The wrapper queries the ADT and converts that return into an app error."|safe) }}</li>
 </ul></details>
-<details><summary>Altura y llamadas recursivas</summary>
+<details><summary>{{ tr("Altura y llamadas recursivas"|safe, "Height and recursive calls"|safe) }}</summary>
 <ul>
-<li>En ABB, altura cuenta niveles: vacío 0 y hoja 1.</li>
-<li>altIzq y altDer son locales int de cada invocación; durante su inicializador recursivo están en ámbito, sin inicializar.</li>
-<li>El padre conserva sus locales mientras espera al hijo.</li>
-<li>La altura visita todo el árbol en O(n), con O(h) marcos recursivos, sin cambiar enlaces ni imprimir.</li>
+<li>{{ tr("En ABB, altura cuenta niveles: vacío 0 y hoja 1."|safe, "In a BST, height counts levels: an empty tree is 0 and a leaf is 1."|safe) }}</li>
+<li>{{ tr("altIzq y altDer son locales int de cada invocación; durante su inicializador recursivo están en ámbito, sin inicializar."|safe, "altIzq and altDer are local int values in each call. During recursive initialization they are in scope but are not yet initialized."|safe) }}</li>
+<li>{{ tr("El padre conserva sus locales mientras espera al hijo."|safe, "The parent call keeps its local variables while waiting for the child call."|safe) }}</li>
+<li>{{ tr("La altura visita todo el árbol en O(n), con O(h) marcos recursivos, sin cambiar enlaces ni imprimir."|safe, "Height visits the whole tree in O(n) with O(h) recursive frames. It neither changes links nor prints."|safe) }}</li>
 </ul></details>
-<details><summary>Insertar: retornos y entradas</summary>
+<details><summary>{{ tr("Insertar: retornos y entradas"|safe, "Insert: returns and inputs"|safe) }}</summary>
 <ul>
-<li>La interfaz rechaza duplicados y eliminaciones ausentes; el TAD C conserva el árbol en esos casos.</li>
-<li>Asigna a la raíz el retorno de insertar/eliminar.</li>
+<li>{{ tr("La interfaz rechaza duplicados y eliminaciones ausentes; el TAD C conserva el árbol en esos casos."|safe, "The app rejects duplicates and attempts to remove missing values. The C ADT leaves the tree unchanged in both cases."|safe) }}</li>
+<li>{{ tr("Asigna a la raíz el retorno de insertar/eliminar."|safe, "Assign the return value of insertion or removal to the root."|safe) }}</li>
 </ul></details>
-<details><summary>Limpiar y liberar memoria</summary>
+<details><summary>{{ tr("Limpiar y liberar memoria"|safe, "Clear and free memory"|safe) }}</summary>
 <ul>
-<li>liberarArbol recibe la raíz por valor: después de liberar, el llamador debe ponerla a NULL.</li>
-<li>Durante Limpiar, free termina primero las vidas de hijos y después del padre; sus alias se muestran como identidades históricas con valor indeterminado, nunca como direcciones utilizables.</li>
-<li>El SVG representa reservas vivas y no afirma que el C haya puesto sus enlaces a NULL.</li>
-<li>El retorno es void y la asignación NULL del main es una instrucción posterior.</li>
+<li>{{ tr("liberarArbol recibe la raíz por valor: después de liberar, el llamador debe ponerla a NULL."|safe, "liberarArbol receives the root by value. After freeing it, the caller must set its own root to NULL."|safe) }}</li>
+<li>{{ tr("Durante Limpiar, free termina primero las vidas de hijos y después del padre; sus alias se muestran como identidades históricas con valor indeterminado, nunca como direcciones utilizables."|safe, "During Clear, free ends the children's lifetimes before the parent's lifetime. Their aliases are shown as historical identities with indeterminate values, never as usable addresses."|safe) }}</li>
+<li>{{ tr("El SVG representa reservas vivas y no afirma que el C haya puesto sus enlaces a NULL."|safe, "The SVG shows live allocations. It does not imply that the C code set links to NULL."|safe) }}</li>
+<li>{{ tr("El retorno es void y la asignación NULL del main es una instrucción posterior."|safe, "The function returns void. The main program's assignment to NULL is a separate, later statement."|safe) }}</li>
 </ul></details>
-<details><summary>Eliminar y sucesor</summary>
+<details><summary>{{ tr("Eliminar y sucesor"|safe, "Removal and successor"|safe) }}</summary>
 <ul>
-<li>Durante Eliminar, la llamada recursiva no publica enlaces futuros: el retorno se asigna después.</li>
-<li>Con dos hijos se conserva la reserva encontrada y se copia el valor del sucesor; ambas reservas existen temporalmente con ese valor.</li>
-<li>El helper minimo tiene su propio ámbito; temp se inicializa al retornar.</li>
-<li>free termina solo la reserva retirada; sus alias son históricos inutilizables.</li>
+<li>{{ tr("Durante Eliminar, la llamada recursiva no publica enlaces futuros: el retorno se asigna después."|safe, "During removal, the recursive call does not publish future links before it returns. The result is assigned afterward."|safe) }}</li>
+<li>{{ tr("Con dos hijos se conserva la reserva encontrada y se copia el valor del sucesor; ambas reservas existen temporalmente con ese valor."|safe, "With two children, the matching node's allocation stays alive and receives the successor's value. For a time both allocations contain that value."|safe) }}</li>
+<li>{{ tr("El helper minimo tiene su propio ámbito; temp se inicializa al retornar."|safe, "The minimo helper has its own scope. temp is initialized on return."|safe) }}</li>
+<li>{{ tr("free termina solo la reserva retirada; sus alias son históricos inutilizables."|safe, "free ends only the removed allocation. Its aliases are now unusable historical references."|safe) }}</li>
 </ul></details>
-<details><summary>Recorridos y funciones auxiliares</summary>
+<details><summary>{{ tr("Recorridos y funciones auxiliares"|safe, "Traversals and helper functions"|safe) }}</summary>
 <ul>
-<li>Los recorridos C imprimen cada entero seguido de un espacio, sin salto final.</li>
-<li>Contar hojas y Validar usan auxiliares mostrados en la aplicación que no están declarados en el C/H descargado.</li>
+<li>{{ tr("Los recorridos C imprimen cada entero seguido de un espacio, sin salto final."|safe, "C traversals print each integer followed by a space, without a final newline."|safe) }}</li>
+<li>{{ tr("Contar hojas y Validar usan auxiliares mostrados en la aplicación que no están declarados en el C/H descargado."|safe, "Count leaves and Validate use helpers shown in the app but not declared in the downloadable C source or header."|safe) }}</li>
 </ul></details>
-<details><summary>Contar hojas</summary>
+<details><summary>{{ tr("Contar hojas"|safe, "Count leaves"|safe) }}</summary>
 <ul>
-<li>Contar hojas retorna 0 para NULL y 1 para un nodo sin hijos; en otro caso suma los conteos de ambos subárboles sin mutación ni printf.</li>
-<li>C no fija cuál llamada de esa suma se evalúa primero: un orden mostrado u observado es una opción permitida, no una garantía del lenguaje.</li>
-<li>Los resultados parciales son operandos de la expresión, no variables locales declaradas.</li>
-<li>El main mostrado con Contar hojas incluye stdio.h, tad_abb.h y el auxiliar canónico una sola vez; compílalo junto a tad_abb.c.</li>
-<li>Imprime el conteo calculado, conserva consultas repetidas y las recupera al recargar sin volver a ejecutarlas para reconstruir el árbol.</li>
+<li>{{ tr("Contar hojas retorna 0 para NULL y 1 para un nodo sin hijos; en otro caso suma los conteos de ambos subárboles sin mutación ni printf."|safe, "Count leaves returns 0 for NULL and 1 for a node without children. Otherwise it sums both subtree counts without mutation or printf."|safe) }}</li>
+<li>{{ tr("C no fija cuál llamada de esa suma se evalúa primero: un orden mostrado u observado es una opción permitida, no una garantía del lenguaje."|safe, "C does not specify which call in that sum is evaluated first. An order shown or observed is allowed, not guaranteed by the language."|safe) }}</li>
+<li>{{ tr("Los resultados parciales son operandos de la expresión, no variables locales declaradas."|safe, "Partial results are operands of the expression, not declared local variables."|safe) }}</li>
+<li>{{ tr("El main mostrado con Contar hojas incluye stdio.h, tad_abb.h y el auxiliar canónico una sola vez; compílalo junto a tad_abb.c."|safe, "The main program shown with Count leaves includes stdio.h, tad_abb.h, and the canonical helper once. Compile it with tad_abb.c."|safe) }}</li>
+<li>{{ tr("Imprime el conteo calculado, conserva consultas repetidas y las recupera al recargar sin volver a ejecutarlas para reconstruir el árbol."|safe, "It prints the computed count, preserves repeated queries, and restores them after reload without rerunning them to rebuild the tree."|safe) }}</li>
 </ul></details>
-<details><summary>Validar y límites</summary>
+<details><summary>{{ tr("Validar y límites"|safe, "Validation and bounds"|safe) }}</summary>
 <ul>
-<li>Validar ABB usa límites estrictos opcionales con indicadores enteros: la llamada inicial omite ambos límites y admite INT_MIN/INT_MAX.</li>
-<li>No usa centinelas ni +/-1.</li>
-<li>Cada hijo hereda los límites de sus ancestros; igualdad o duplicado devuelve 0.</li>
-<li>NULL devuelve 1.</li>
-<li>El cortocircuito omite límites ausentes y no visita el subárbol derecho si el izquierdo falla.</li>
-<li>Es consulta sin mutación ni printf; cada marco conserva sus parámetros.</li>
-<li>El main incluye el auxiliar una sola vez y calcula cada validación, sin imprimir una respuesta almacenada de la interfaz.</li>
-<li>Consultas repetidas sobreviven a recarga sin volver a ejecutar esas operaciones del historial al reconstruir.</li>
+<li>{{ tr("Validar ABB usa límites estrictos opcionales con indicadores enteros: la llamada inicial omite ambos límites y admite INT_MIN/INT_MAX."|safe, "BST validation uses optional strict bounds with integer flags. The initial call omits both bounds and accepts INT_MIN and INT_MAX."|safe) }}</li>
+<li>{{ tr("No usa centinelas ni +/-1."|safe, "It uses neither sentinels nor +/-1 adjustments."|safe) }}</li>
+<li>{{ tr("Cada hijo hereda los límites de sus ancestros; igualdad o duplicado devuelve 0."|safe, "Each child inherits its ancestors' bounds. Equality or a duplicate returns 0."|safe) }}</li>
+<li>{{ tr("NULL devuelve 1."|safe, "NULL returns 1."|safe) }}</li>
+<li>{{ tr("El cortocircuito omite límites ausentes y no visita el subárbol derecho si el izquierdo falla."|safe, "Short-circuit evaluation skips absent bounds and does not visit the right subtree if the left check fails."|safe) }}</li>
+<li>{{ tr("Es consulta sin mutación ni printf; cada marco conserva sus parámetros."|safe, "This query neither mutates nor calls printf. Each frame keeps its own arguments."|safe) }}</li>
+<li>{{ tr("El main incluye el auxiliar una sola vez y calcula cada validación, sin imprimir una respuesta almacenada de la interfaz."|safe, "The main program includes the helper once and computes every validation instead of printing a stored result from the interface."|safe) }}</li>
+<li>{{ tr("Consultas repetidas sobreviven a recarga sin volver a ejecutar esas operaciones del historial al reconstruir."|safe, "Repeated queries survive reloading without being rerun when reconstructing the history."|safe) }}</li>
 </ul></details>
 {% endif %}
 {% if structure_id == 'avl' %}
-<details><summary>Equilibrio y rotaciones</summary>
+<details><summary>{{ tr("Equilibrio y rotaciones"|safe, "Balance and rotations"|safe) }}</summary>
 <ul>
-<li>Árbol AVL autobalanceado: mantiene factor de equilibrio por nodo en el rango [-1, 1].</li>
-<li>La animación debe mostrar detección del nodo desbalanceado y aplicación de rotaciones (LL, RR, LR, RL) sincronizadas con la línea C que se interpreta.</li>
-<li>Las rotaciones C conservan valores y reservas, reenlazan padres/raíz y actualizan FE como altura(derecho)-altura(izquierdo), sin poner ambos a cero.</li>
-<li>Las simples calculan primero A y luego B con fórmulas O(1); las dobles componen dos simples sin preasignar FE.</li>
-<li>También contemplan hijo equilibrado al eliminar y nieto FE-1/0/1.</li>
-<li>El llamador mantiene factores de ancestros; durante la reconexión y antes de actualizar FE no se debe afirmar un AVL terminado.</li>
+<li>{{ tr("Árbol AVL autobalanceado: mantiene factor de equilibrio por nodo en el rango [-1, 1]."|safe, "A self-balancing AVL tree keeps each node's balance factor in [-1, 1]."|safe) }}</li>
+<li>{{ tr("La animación debe mostrar detección del nodo desbalanceado y aplicación de rotaciones (LL, RR, LR, RL) sincronizadas con la línea C que se interpreta."|safe, "Watch the animation detect an unbalanced node and perform an LL, RR, LR, or RL rotation in sync with the C statement being interpreted."|safe) }}</li>
+<li>{{ tr("Las rotaciones C conservan valores y reservas, reenlazan padres/raíz y actualizan FE como altura(derecho)-altura(izquierdo), sin poner ambos a cero."|safe, "C rotations preserve values and allocations, reconnect parents and root, and update the balance factor as height(right) minus height(left), rather than setting both factors to zero."|safe) }}</li>
+<li>{{ tr("Las simples calculan primero A y luego B con fórmulas O(1); las dobles componen dos simples sin preasignar FE."|safe, "A single rotation computes A before B with O(1) formulas. Double rotations combine two single rotations without preassigning the factors."|safe) }}</li>
+<li>{{ tr("También contemplan hijo equilibrado al eliminar y nieto FE-1/0/1."|safe, "The rules also cover a balanced child during deletion and grandchild factors -1, 0, and 1."|safe) }}</li>
+<li>{{ tr("El llamador mantiene factores de ancestros; durante la reconexión y antes de actualizar FE no se debe afirmar un AVL terminado."|safe, "The caller maintains ancestor factors. While reconnecting links and before updating balance factors, the tree should not be treated as a completed AVL state."|safe) }}</li>
 </ul></details>
-<details><summary>Eliminar y liberar</summary>
+<details><summary>{{ tr("Eliminar y liberar"|safe, "Remove and free"|safe) }}</summary>
 <ul>
-<li>Eliminar retorna void y no imprime.</li>
-<li>Con dos hijos intercambia el valor con el sucesor y libera su reserva; la reserva encontrada inicialmente puede seguir viva con otro valor.</li>
-<li>Sin hijos o con uno, publica el enlace y el padre del hijo antes de free.</li>
-<li>Los alias de la reserva retirada dejan de ser utilizables.</li>
-<li>Vacío/ausencia son rechazos web; el C deja el árbol intacto.</li>
-<li>El reequilibrio recalcula alturas y puede visitar la nueva raíz del subárbol después de rotar.</li>
+<li>{{ tr("Eliminar retorna void y no imprime."|safe, "Remove returns void and prints nothing."|safe) }}</li>
+<li>{{ tr("Con dos hijos intercambia el valor con el sucesor y libera su reserva; la reserva encontrada inicialmente puede seguir viva con otro valor."|safe, "With two children, it swaps the value with the successor and frees the successor's allocation. The original allocation can remain alive with a different value."|safe) }}</li>
+<li>{{ tr("Sin hijos o con uno, publica el enlace y el padre del hijo antes de free."|safe, "With zero or one child, it publishes the new link and the child's parent before free."|safe) }}</li>
+<li>{{ tr("Los alias de la reserva retirada dejan de ser utilizables."|safe, "Aliases to the removed allocation are no longer usable."|safe) }}</li>
+<li>{{ tr("Vacío/ausencia son rechazos web; el C deja el árbol intacto."|safe, "An empty tree or absent value is a web rejection. The C implementation leaves the tree unchanged."|safe) }}</li>
+<li>{{ tr("El reequilibrio recalcula alturas y puede visitar la nueva raíz del subárbol después de rotar."|safe, "Rebalancing recomputes heights and may visit a subtree's new root after rotating."|safe) }}</li>
 </ul></details>
-<details><summary>Validar por alturas</summary>
+<details><summary>{{ tr("Validar por alturas"|safe, "Validate using heights"|safe) }}</summary>
 <ul>
-<li>Validar muestra un auxiliar de equilibrio por alturas: no revisa orden ABB ni FE almacenado.</li>
-<li>El backend revisa orden y equilibrio por separado.</li>
-<li>NULL retorna 1 en el auxiliar; la primera diferencia fuera de -1..1 corta la recursión.</li>
-<li>Su traza elige altura derecha y después izquierda, aunque C permite otro orden de operandos de la resta.</li>
+<li>{{ tr("Validar muestra un auxiliar de equilibrio por alturas: no revisa orden ABB ni FE almacenado."|safe, "Validate shows a helper that checks balance by height. It does not check BST ordering or stored balance factors."|safe) }}</li>
+<li>{{ tr("El backend revisa orden y equilibrio por separado."|safe, "The backend checks ordering and balance independently."|safe) }}</li>
+<li>{{ tr("NULL retorna 1 en el auxiliar; la primera diferencia fuera de -1..1 corta la recursión."|safe, "The helper returns 1 for NULL. The first difference outside -1 through 1 stops recursion."|safe) }}</li>
+<li>{{ tr("Su traza elige altura derecha y después izquierda, aunque C permite otro orden de operandos de la resta."|safe, "The trace computes right height before left height, although C permits another evaluation order for subtraction operands."|safe) }}</li>
 </ul></details>
-<details><summary>Historial, main y auxiliares</summary>
+<details><summary>{{ tr("Historial, main y auxiliares"|safe, "History, main, and helpers"|safe) }}</summary>
 <ul>
-<li>El main del historial reproduce consultas exitosas, incluidas repeticiones; recargar conserva esas consultas sin ejecutarlas otra vez.</li>
-<li>Máximo, Inorden y equilibrio por alturas usan los auxiliares mostrados, incluidos una vez en ese programa; no son exportaciones del C/H descargable.</li>
-<li>Inorden imprime valores ascendentes, no avl_verArbol.</li>
-<li>La comprobación de equilibrio por alturas no certifica el FE almacenado.</li>
-<li>Compile el main junto a tad_avl.c; los rechazos se anotan sin ejecutar la llamada fallida.</li>
+<li>{{ tr("El main del historial reproduce consultas exitosas, incluidas repeticiones; recargar conserva esas consultas sin ejecutarlas otra vez."|safe, "The history-based main program reproduces successful queries, including repeats. Reloading preserves these queries without rerunning them."|safe) }}</li>
+<li>{{ tr("Máximo, Inorden y equilibrio por alturas usan los auxiliares mostrados, incluidos una vez en ese programa; no son exportaciones del C/H descargable."|safe, "Maximum, In-order traversal, and height-based balance use the displayed helpers once in that program. They are not exports of the downloadable C source or header."|safe) }}</li>
+<li>{{ tr("Inorden imprime valores ascendentes, no avl_verArbol."|safe, "In-order traversal prints ascending values without using avl_verArbol."|safe) }}</li>
+<li>{{ tr("La comprobación de equilibrio por alturas no certifica el FE almacenado."|safe, "Height-based balance checking does not certify the stored balance factors."|safe) }}</li>
+<li>{{ tr("Compile el main junto a tad_avl.c; los rechazos se anotan sin ejecutar la llamada fallida."|safe, "Compile the main program with tad_avl.c. Rejected operations are noted without executing the failed calls."|safe) }}</li>
 </ul></details>
 {% endif %}
 {% if structure_id == 'red_black' %}
-<details><summary>Reglas y validación</summary>
+<details><summary>{{ tr("Reglas y validación"|safe, "Rules and validation"|safe) }}</summary>
 <ul>
-<li>Árbol balanceado por reglas de color (rojo/negro) que limitan la altura.</li>
-<li>Durante la simulación observa recoloreos y rotaciones para mantener raíz negra, sin rojos consecutivos y con altura negra consistente entre caminos.</li>
-<li>La consulta Validar pública del TAD comprueba las cinco reglas RN y orden estricto; comprueba altura negra uniforme, colores y enlaces al padre sobre objetos vivos.</li>
+<li>{{ tr("Árbol balanceado por reglas de color (rojo/negro) que limitan la altura."|safe, "A tree balanced by red-black color rules that bound its height."|safe) }}</li>
+<li>{{ tr("Durante la simulación observa recoloreos y rotaciones para mantener raíz negra, sin rojos consecutivos y con altura negra consistente entre caminos."|safe, "Watch recoloring and rotations maintain a black root, no consecutive red nodes, and consistent black height across paths."|safe) }}</li>
+<li>{{ tr("La consulta Validar pública del TAD comprueba las cinco reglas RN y orden estricto; comprueba altura negra uniforme, colores y enlaces al padre sobre objetos vivos."|safe, "The ADT's public Validate query checks all five red-black rules and strict ordering, including uniform black height, colors, and parent links on live objects."|safe) }}</li>
 </ul></details>
-<details><summary>Inorden, Altura y main</summary>
+<details><summary>{{ tr("Inorden, Altura y main"|safe, "In-order traversal, height, and main"|safe) }}</summary>
 <ul>
-<li>Inorden y Altura usan auxiliares documentados de la aplicación/main, no exportados por el C/H.</li>
-<li>Inorden imprime valores ascendentes con espacio final, sin salto; Altura cuenta niveles (nodos del camino más largo): NULL vale 0 y una hoja vale 1.</li>
-<li>El main calcula las consultas exitosas, incluidas repeticiones, sin imprimir resultados web prefabricados.</li>
+<li>{{ tr("Inorden y Altura usan auxiliares documentados de la aplicación/main, no exportados por el C/H."|safe, "In-order traversal and Height use documented app/main helpers not exported by the C source or header."|safe) }}</li>
+<li>{{ tr("Inorden imprime valores ascendentes con espacio final, sin salto; Altura cuenta niveles (nodos del camino más largo): NULL vale 0 y una hoja vale 1."|safe, "In-order traversal prints ascending values with a trailing space and no newline. Height counts levels along the longest path: NULL is 0 and a leaf is 1."|safe) }}</li>
+<li>{{ tr("El main calcula las consultas exitosas, incluidas repeticiones, sin imprimir resultados web prefabricados."|safe, "The main program computes accepted queries, including repeats, rather than printing precomputed results from the web app."|safe) }}</li>
 </ul></details>
-<details><summary>Hojas conceptuales</summary>
+<details><summary>{{ tr("Hojas conceptuales"|safe, "Conceptual leaves"|safe) }}</summary>
 <ul>
-<li>El C usa NULL como hoja negra; el backend presenta vistas NIL.</li>
+<li>{{ tr("El C usa NULL como hoja negra; el backend presenta vistas NIL."|safe, "The C implementation uses NULL as a black leaf. The backend may display it as NIL."|safe) }}</li>
 </ul></details>
-<details><summary>Eliminar y reparar</summary>
+<details><summary>{{ tr("Eliminar y reparar"|safe, "Remove and repair"|safe) }}</summary>
 <ul>
-<li>Eliminar busca el entero, trasplanta el hijo o la reserva del sucesor y libera la reserva original z, sin copiar su valor sobre ella ni reservar o imprimir.</li>
-<li>El color original guardado determina la reparación con x y x_parent; tras free los alias a z son indeterminados, aunque su dirección se reutilice.</li>
-<li>Su referencia arbol debe ser escribible y no NULL; un árbol vacío sí se admite.</li>
-<li>Eliminar ausente es no-op nativo pero rechazo de aplicación; Liberar no actualiza la raíz por valor, el caller debe asignar NULL sin leer el alias antiguo.</li>
+<li>{{ tr("Eliminar busca el entero, trasplanta el hijo o la reserva del sucesor y libera la reserva original z, sin copiar su valor sobre ella ni reservar o imprimir."|safe, "Remove searches for the integer, transplants a child or the successor's allocation, and frees the original allocation z. It does not overwrite z with the successor's value, allocate, or print."|safe) }}</li>
+<li>{{ tr("El color original guardado determina la reparación con x y x_parent; tras free los alias a z son indeterminados, aunque su dirección se reutilice."|safe, "The saved original color determines repair using x and x_parent. After free, aliases to z are indeterminate even if that address is reused."|safe) }}</li>
+<li>{{ tr("Su referencia arbol debe ser escribible y no NULL; un árbol vacío sí se admite."|safe, "Its arbol reference must be writable and non-NULL. An empty tree itself is allowed."|safe) }}</li>
+<li>{{ tr("Eliminar ausente es no-op nativo pero rechazo de aplicación; Liberar no actualiza la raíz por valor, el caller debe asignar NULL sin leer el alias antiguo."|safe, "Removing an absent value is a native no-op but an application rejection. Freeing cannot update a root passed by value; the caller must assign NULL without reading the old alias."|safe) }}</li>
 </ul></details>
-<details><summary>Limpiar y vida de memoria</summary>
+<details><summary>{{ tr("Limpiar y vida de memoria"|safe, "Clear and memory lifetime"|safe) }}</summary>
 <ul>
-<li>Limpiar libera izq, der y nodo en postorden: O(n) tiempo, O(h) pila; no imprime ni reserva y no crea/libera reservas NIL.</li>
-<li>Los alias a nodos liberados son inutilizables.</li>
-<li>Repetir solo es seguro después de asignar NULL a la raíz; las consultas o comparaciones de punteros antiguos no son una comprobación segura.</li>
+<li>{{ tr("Limpiar libera izq, der y nodo en postorden: O(n) tiempo, O(h) pila; no imprime ni reserva y no crea/libera reservas NIL."|safe, "Clear frees the left subtree, right subtree, then node in post-order: O(n) time and O(h) stack. It neither prints nor allocates and does not create or free NIL allocations."|safe) }}</li>
+<li>{{ tr("Los alias a nodos liberados son inutilizables."|safe, "Aliases to freed nodes are unusable."|safe) }}</li>
+<li>{{ tr("Repetir solo es seguro después de asignar NULL a la raíz; las consultas o comparaciones de punteros antiguos no son una comprobación segura."|safe, "Repeating this operation is safe only after setting the root to NULL. Reading or comparing stale pointers is not a safe check."|safe) }}</li>
 </ul></details>
-<details><summary>Insertar: rango y caller</summary>
+<details><summary>{{ tr("Insertar: rango y caller"|safe, "Insert: range and caller"|safe) }}</summary>
 <ul>
-<li>Insertar acepta enteros entre -2147483648 y 2147483647, el int de C de 32 bits; fuera de rango se rechaza antes de modificar el árbol o guardar historial, sin truncar.</li>
-<li>El main conserva las operaciones exitosas y libera al final las reservas restantes; después asigna NULL a la raíz.</li>
-<li>Esa limpieza del caller no agrega operaciones ni printf.</li>
+<li>{{ tr("Insertar acepta enteros entre -2147483648 y 2147483647, el int de C de 32 bits; fuera de rango se rechaza antes de modificar el árbol o guardar historial, sin truncar."|safe, "Insert accepts C 32-bit int values from -2147483648 through 2147483647. Out-of-range inputs are rejected without truncation, before changes to the tree or history."|safe) }}</li>
+<li>{{ tr("El main conserva las operaciones exitosas y libera al final las reservas restantes; después asigna NULL a la raíz."|safe, "The main program preserves successful operations, frees remaining allocations on exit, and then sets the root to NULL."|safe) }}</li>
+<li>{{ tr("Esa limpieza del caller no agrega operaciones ni printf."|safe, "The caller's cleanup does not add operations or call printf."|safe) }}</li>
 </ul></details>
-<details><summary>Insertar: reserva y reparación</summary>
+<details><summary>{{ tr("Insertar: reserva y reparación"|safe, "Insert: allocation and repair"|safe) }}</summary>
 <ul>
-<li>Insertar busca sin reservar y solo crea un nodo si el entero no existe; escribe nro, hijos NULL, padre y ROJO antes de publicar el enlace.</li>
-<li>Los cinco casos reparan por recoloreos/rotaciones; raíz negra al terminar, sin reservas NIL.</li>
-<li>El C retorna void: referencia raíz NULL, duplicado o fallo de malloc son no-op sin confirmación impresa; la aplicación rechaza duplicados antes de llamar.</li>
-<li>Los auxiliares de reparación requieren su contexto y no son métodos del menú.</li>
-<li>La rotación no cambia enteros ni colores por sí sola y no certifica cada estado parcial como rojo-negro válido.</li>
+<li>{{ tr("Insertar busca sin reservar y solo crea un nodo si el entero no existe; escribe nro, hijos NULL, padre y ROJO antes de publicar el enlace."|safe, "Insert searches without allocating and creates a node only if the integer is absent. It sets nro, NULL children, a parent, and ROJO before publishing the link."|safe) }}</li>
+<li>{{ tr("Los cinco casos reparan por recoloreos/rotaciones; raíz negra al terminar, sin reservas NIL."|safe, "Five cases repair the tree by recoloring or rotations. The root is black on completion and no NIL allocations are made."|safe) }}</li>
+<li>{{ tr("El C retorna void: referencia raíz NULL, duplicado o fallo de malloc son no-op sin confirmación impresa; la aplicación rechaza duplicados antes de llamar."|safe, "The C function returns void. A NULL root reference, duplicate, or malloc failure is a no-op with no printed confirmation. The app rejects duplicates before calling it."|safe) }}</li>
+<li>{{ tr("Los auxiliares de reparación requieren su contexto y no son métodos del menú."|safe, "Repair helpers require their surrounding context and are not menu operations."|safe) }}</li>
+<li>{{ tr("La rotación no cambia enteros ni colores por sí sola y no certifica cada estado parcial como rojo-negro válido."|safe, "A rotation does not itself change integer values or colors and does not guarantee each intermediate state is a valid red-black tree."|safe) }}</li>
 </ul></details>
 {% endif %}
 {% if structure_id == 'binary_heap' %}
-<details><summary>Representación y Ver arreglo</summary>
+<details><summary>{{ tr("Representación y Ver arreglo"|safe, "Representation and View array"|safe) }}</summary>
 <ul>
-<li>Min-heap representado en arreglo y visualizado también como árbol casi completo.</li>
-<li>Ver arreglo copia todos los valores en su orden interno, no en orden total.</li>
-<li>El main reproducible reserva la copia según la cantidad actual y libera esa memoria; si la reserva falla, termina sin mostrar una copia parcial.</li>
-<li>Las consultas exitosas repetidas se conservan al recargar; restaurarlas no vuelve a ejecutarlas.</li>
+<li>{{ tr("Min-heap representado en arreglo y visualizado también como árbol casi completo."|safe, "An array-backed min-heap, also shown as an almost complete tree."|safe) }}</li>
+<li>{{ tr("Ver arreglo copia todos los valores en su orden interno, no en orden total."|safe, "View array copies all values in internal order, not sorted order."|safe) }}</li>
+<li>{{ tr("El main reproducible reserva la copia según la cantidad actual y libera esa memoria; si la reserva falla, termina sin mostrar una copia parcial."|safe, "The reproducible main program sizes its copy for the current item count and frees that memory. If allocation fails, it exits without displaying a partial copy."|safe) }}</li>
+<li>{{ tr("Las consultas exitosas repetidas se conservan al recargar; restaurarlas no vuelve a ejecutarlas."|safe, "Repeated successful queries persist on reload. Restoring them does not execute them again."|safe) }}</li>
 </ul></details>
-<details><summary>Consultas: Ver raíz y Ver arreglo</summary>
+<details><summary>{{ tr("Consultas: Ver raíz y Ver arreglo"|safe, "Queries: View root and View array"|safe) }}</summary>
 <ul>
-<li>En Insertar y Extraer raíz identifica los intercambios que restauran la prioridad padre-hijos.</li>
-<li>Ver raíz y Ver arreglo son consultas: no intercambian ni modifican el arreglo del montículo.</li>
-<li>En estas dos consultas, el resaltado corresponde a la instrucción ya ejecutada; retroceder cambia la observación, no vuelve a ejecutar una operación.</li>
-<li>Ver raíz separa el bool de éxito del int de salida, que permanece sin inicializar si falla la guarda.</li>
-<li>Ver arreglo muestra cada celda del buffer independiente al inicializarse y conserva registros anteriores a free; estos registros no son memoria viva ni punteros utilizables.</li>
-<li>Los llamadores equivalentes mostrados son auxiliares didácticos, no nuevas funciones del C/H.</li>
+<li>{{ tr("En Insertar y Extraer raíz identifica los intercambios que restauran la prioridad padre-hijos."|safe, "During Insert and Extract root, identify the swaps that restore parent-child priority."|safe) }}</li>
+<li>{{ tr("Ver raíz y Ver arreglo son consultas: no intercambian ni modifican el arreglo del montículo."|safe, "View root and View array are queries. They do not swap or modify heap array values."|safe) }}</li>
+<li>{{ tr("En estas dos consultas, el resaltado corresponde a la instrucción ya ejecutada; retroceder cambia la observación, no vuelve a ejecutar una operación."|safe, "For these queries, highlighting refers to the statement that has already run. Stepping back changes what you see without rerunning it."|safe) }}</li>
+<li>{{ tr("Ver raíz separa el bool de éxito del int de salida, que permanece sin inicializar si falla la guarda."|safe, "View root distinguishes the success bool from the output int, which remains uninitialized if the guard fails."|safe) }}</li>
+<li>{{ tr("Ver arreglo muestra cada celda del buffer independiente al inicializarse y conserva registros anteriores a free; estos registros no son memoria viva ni punteros utilizables."|safe, "View array shows each independent buffer cell as it is initialized and retains pre-free records. Those records are not live memory or usable pointers."|safe) }}</li>
+<li>{{ tr("Los llamadores equivalentes mostrados son auxiliares didácticos, no nuevas funciones del C/H."|safe, "The displayed equivalent callers are teaching helpers, not new functions in the C source or header."|safe) }}</li>
 </ul></details>
-<details><summary>Cantidad y capacidad</summary>
+<details><summary>{{ tr("Cantidad y capacidad"|safe, "Item count and capacity"|safe) }}</summary>
 <ul>
-<li>La capacidad es distinta de cantidad: solicitar 16 reserva 20 según el C (base 10 y duplicación); el elemento 21 hace crecer a 40 y extraer elementos no reduce esa capacidad.</li>
-<li>La vista muestra los valores lógicos hasta cantidad; no afirma que el espacio restante sea cero.</li>
+<li>{{ tr("La capacidad es distinta de cantidad: solicitar 16 reserva 20 según el C (base 10 y duplicación); el elemento 21 hace crecer a 40 y extraer elementos no reduce esa capacidad."|safe, "Capacity differs from the item count. Requesting 16 allocates room for 20 in C, with base capacity 10 and doubling. Item 21 grows capacity to 40. Extracting items does not shrink it."|safe) }}</li>
+<li>{{ tr("La vista muestra los valores lógicos hasta cantidad; no afirma que el espacio restante sea cero."|safe, "The view shows logical values through cantidad. It does not assert that unused space contains zeros."|safe) }}</li>
 </ul></details>
-<details><summary>Limpiar y nueva reserva</summary>
+<details><summary>{{ tr("Limpiar y nueva reserva"|safe, "Clear and allocate again"|safe) }}</summary>
 <ul>
-<li>Limpiar destruye el buffer previo aunque cantidad sea cero, asigna datos NULL y luego cantidad y capacidad 0.</li>
-<li>A continuación inicializa otro buffer: pedir 16 reserva 20 si la reserva tiene éxito; si falla, conserva datos NULL, cantidad 0 y capacidad 0.</li>
-<li>El retorno void no anuncia el resultado de la reserva.</li>
-<li>La nueva vida A2 es distinta de A1 aunque el asignador reutilice una dirección.</li>
-<li>A2 nace sin enteros inicializados; las celdas fuera de cantidad en A1 se muestran como no observadas, no como ceros.</li>
-<li>Retroceder observa registros anteriores, sin ejecutar free ni reservar otra vez.</li>
+<li>{{ tr("Limpiar destruye el buffer previo aunque cantidad sea cero, asigna datos NULL y luego cantidad y capacidad 0."|safe, "Clear destroys the previous buffer even if cantidad is zero, sets datos to NULL, then sets cantidad and capacidad to 0."|safe) }}</li>
+<li>{{ tr("A continuación inicializa otro buffer: pedir 16 reserva 20 si la reserva tiene éxito; si falla, conserva datos NULL, cantidad 0 y capacidad 0."|safe, "It then initializes another buffer. Requesting 16 allocates room for 20 if successful. If it fails, datos remains NULL and cantidad and capacidad remain 0."|safe) }}</li>
+<li>{{ tr("El retorno void no anuncia el resultado de la reserva."|safe, "A void return does not report whether allocation succeeded."|safe) }}</li>
+<li>{{ tr("La nueva vida A2 es distinta de A1 aunque el asignador reutilice una dirección."|safe, "The lifetime A2 is distinct from A1 even if the allocator reuses an address."|safe) }}</li>
+<li>{{ tr("A2 nace sin enteros inicializados; las celdas fuera de cantidad en A1 se muestran como no observadas, no como ceros."|safe, "A2 starts with no initialized integers. A1 cells beyond cantidad are shown as unobserved, not as zeros."|safe) }}</li>
+<li>{{ tr("Retroceder observa registros anteriores, sin ejecutar free ni reservar otra vez."|safe, "Stepping back shows earlier records without calling free or allocating again."|safe) }}</li>
 </ul></details>
-<details><summary>Insertar y ascenso</summary>
+<details><summary>{{ tr("Insertar y ascenso"|safe, "Insert and sift up"|safe) }}</summary>
 <ul>
-<li>En Insertar, datos[cantidad] se escribe antes del ascenso y cantidad++ ocurre después.</li>
-<li>Los dibujos siguen las celdas escritas, incluyendo esa celda pendiente fuera de cantidad; no confunden cantidad con celdas escritas.</li>
-<li>Comparar recibe enteros por valor; intercambiar recibe alias int * y ejecuta temp=*a, *a=*b y *b=temp por separado: hay duplicación transitoria.</li>
-<li>División entera C trunca hacia cero: (-1)/2 da 0.</li>
-<li>El cortocircuito evita comparar si indice es 0.</li>
+<li>{{ tr("En Insertar, datos[cantidad] se escribe antes del ascenso y cantidad++ ocurre después."|safe, "Insert writes datos[cantidad] before sifting up and increments cantidad afterward."|safe) }}</li>
+<li>{{ tr("Los dibujos siguen las celdas escritas, incluyendo esa celda pendiente fuera de cantidad; no confunden cantidad con celdas escritas."|safe, "The visuals follow written cells, including the pending cell beyond cantidad, and distinguish the item count from the number of written cells."|safe) }}</li>
+<li>{{ tr("Comparar recibe enteros por valor; intercambiar recibe alias int * y ejecuta temp=*a, *a=*b y *b=temp por separado: hay duplicación transitoria."|safe, "Comparison takes integers by value. Swapping takes int * aliases and executes temp=*a, *a=*b, and *b=temp separately, so duplication is visible briefly."|safe) }}</li>
+<li>{{ tr("División entera C trunca hacia cero: (-1)/2 da 0."|safe, "C integer division truncates toward zero: (-1)/2 is 0."|safe) }}</li>
+<li>{{ tr("El cortocircuito evita comparar si indice es 0."|safe, "Short-circuit evaluation skips comparison when indice is 0."|safe) }}</li>
 </ul></details>
-<details><summary>Crecer con realloc</summary>
+<details><summary>{{ tr("Crecer con realloc"|safe, "Grow with realloc"|safe) }}</summary>
 <ul>
-<li>Si realloc crece, el buffer previo termina su vida; el nuevo conserva el prefijo y se publica antes de asignar capacidad.</li>
-<li>Entre esas instrucciones datos es indeterminado y los dibujos se suspenden.</li>
-<li>Si realloc falla, la inserción devuelve false y conserva contenido/cantidad/capacidad.</li>
-<li>El bool se muestra al retornar; avanzar o retroceder nunca vuelve a insertar.</li>
+<li>{{ tr("Si realloc crece, el buffer previo termina su vida; el nuevo conserva el prefijo y se publica antes de asignar capacidad."|safe, "When realloc grows the buffer, the previous buffer's lifetime ends. The new buffer preserves the prefix and is published before capacidad is assigned."|safe) }}</li>
+<li>{{ tr("Entre esas instrucciones datos es indeterminado y los dibujos se suspenden."|safe, "Between these statements, datos is indeterminate and the diagrams are suspended."|safe) }}</li>
+<li>{{ tr("Si realloc falla, la inserción devuelve false y conserva contenido/cantidad/capacidad."|safe, "If realloc fails, insertion returns false and preserves contents, count, and capacity."|safe) }}</li>
+<li>{{ tr("El bool se muestra al retornar; avanzar o retroceder nunca vuelve a insertar."|safe, "The bool appears on return. Stepping forward or backward never inserts the value again."|safe) }}</li>
 </ul></details>
-<details><summary>Extraer raíz y descenso</summary>
+<details><summary>{{ tr("Extraer raíz y descenso"|safe, "Extract root and sift down"|safe) }}</summary>
 <ul>
-<li>En Extraer raíz, el entero externo se escribe primero; después disminuye cantidad.</li>
-<li>Si aún hay elementos, la antigua cola se copia en la raíz antes del descenso.</li>
-<li>Las dos vistas siguen el prefijo lógico; la tarjeta de memoria conserva la cola inicializada fuera de cantidad, sin dibujarla como otro elemento.</li>
-<li>No se libera A1 ni se reduce capacidad.</li>
-<li>Cada hijo se compara solo si está dentro de cantidad; el empate no selecciona ese hijo.</li>
-<li>El descenso muestra tres escrituras por intercambio.</li>
-<li>Si el heap está vacío, devuelve false sin escribir salida; no hay descenso.</li>
-<li>El entero de salida es distinto del bool; retroceder no extrae de nuevo.</li>
+<li>{{ tr("En Extraer raíz, el entero externo se escribe primero; después disminuye cantidad."|safe, "Extract root writes the external integer first, then decreases cantidad."|safe) }}</li>
+<li>{{ tr("Si aún hay elementos, la antigua cola se copia en la raíz antes del descenso."|safe, "If items remain, the former last item is copied to the root before sifting down."|safe) }}</li>
+<li>{{ tr("Las dos vistas siguen el prefijo lógico; la tarjeta de memoria conserva la cola inicializada fuera de cantidad, sin dibujarla como otro elemento."|safe, "Both views follow the logical prefix. The memory card retains the initialized tail cell beyond cantidad without drawing it as another item."|safe) }}</li>
+<li>{{ tr("No se libera A1 ni se reduce capacidad."|safe, "A1 is not freed and capacity does not shrink."|safe) }}</li>
+<li>{{ tr("Cada hijo se compara solo si está dentro de cantidad; el empate no selecciona ese hijo."|safe, "A child is compared only when it is within cantidad. A tie does not select that child."|safe) }}</li>
+<li>{{ tr("El descenso muestra tres escrituras por intercambio."|safe, "Sifting down shows the three writes of each swap."|safe) }}</li>
+<li>{{ tr("Si el heap está vacío, devuelve false sin escribir salida; no hay descenso."|safe, "If the heap is empty, it returns false without writing the output or sifting down."|safe) }}</li>
+<li>{{ tr("El entero de salida es distinto del bool; retroceder no extrae de nuevo."|safe, "The output int differs from the bool. Stepping back does not extract again."|safe) }}</li>
 </ul></details>
 {% endif %}
 </section>

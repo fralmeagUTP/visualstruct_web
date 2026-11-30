@@ -1,0 +1,7 @@
+{% macro graph_limits() -%}
+{% if visualstruct_locale == "en" -%}
+The educational view supports up to {{ graph_vertex_limit }} distinct vertices. Step-by-step mode has a separate budget of {{ "{:,}".format(graph_trace_events) }} events from the C code and its caller, plus publication of the final result. A trace beyond that budget is rejected, not cut short. Use a smaller example to see every step, or use normal mode to get the complete result without saving a long trace.
+{%- else -%}
+La vista admite hasta {{ graph_vertex_limit }} vértices distintos. El modo paso a paso tiene un presupuesto aparte de {{ "{:,}".format(graph_trace_events).replace(",", ".") }} eventos del C y del llamador, más la publicación del resultado final. Si la traza supera ese presupuesto, se rechaza sin recortar pasos. Reduce el grafo para ver cada paso o usa el modo normal para obtener el resultado completo sin guardar una traza extensa.
+{%- endif %}
+{%- endmacro %}

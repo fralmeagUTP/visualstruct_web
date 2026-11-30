@@ -1,25 +1,29 @@
 {% extends "base.html" %}
-{% block title %}Módulo de Ordenamiento{% endblock %}
+{% set en = (visualstruct_locale if visualstruct_locale is defined else request.args.get('lang', 'es')) == 'en' %}
+{% macro tr(es, english) -%}{{ english if en else es }}{%- endmacro %}
+{% block page_lang %}{{ tr('es', 'en') }}{% endblock %}
+{% block title %}{{ tr("Módulo de Ordenamiento", "Sorting Module") }}{% endblock %}
 {% block content %}
+{% set card_en = {"sorting_array": ["Sorting Algorithms", "Educational visualizer for array sorting algorithms."]} %}
 <section class="module-page">
-  <h2>Módulo de Métodos de Ordenamiento</h2>
-  <p>Selecciona el visualizador para crear arreglos y ejecutar algoritmos de ordenamiento.</p>
+  <h2>{{ tr("Módulo de Métodos de Ordenamiento", "Sorting Algorithms Module") }}</h2>
+  <p>{{ tr("Selecciona el visualizador para crear arreglos y ejecutar algoritmos de ordenamiento.", "Select the visualizer to create arrays and run sorting algorithms.") }}</p>
   <div class="cards">
     {% for structure in structures %}
     <article class="card card-with-image">
       <div class="card-illustration">
         <img
           src="{{ url_for('main.asset_file', filename='ordenamiento.jpg') }}"
-          alt="Módulo de métodos de ordenamiento"
+          alt="{{ tr('Módulo de métodos de ordenamiento', 'Sorting algorithms module') }}"
           loading="lazy"
           onerror="this.closest('.card-illustration').style.display='none';"
         >
       </div>
-      <h3>{{ structure.name }}</h3>
-      <p>{{ structure.description }}</p>
+      <h3>{{ tr(structure.name, card_en[structure.id][0]) }}</h3>
+      <p>{{ tr(structure.description, card_en[structure.id][1]) }}</p>
       <div class="card-actions">
-        <a class="btn" href="{{ url_for('sorting.sorting_view') }}">Abrir</a>
-        <a class="link" href="{{ url_for('help.sorting_structure_help', structure_id=structure.id) }}">Ayuda específica</a>
+        <a class="btn" href="{{ url_for('sorting.sorting_view', lang='en' if en else 'es') }}">{{ tr("Abrir", "Open") }}</a>
+        <a class="link" href="{{ url_for('help.sorting_structure_help', structure_id=structure.id, lang='en' if en else 'es') }}">{{ tr("Ayuda específica", "Structure help") }}</a>
       </div>
     </article>
     {% endfor %}

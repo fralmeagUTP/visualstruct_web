@@ -1,5 +1,9 @@
-<footer class="site-footer">
-  <div class="container">
-    <small>Universidad Tecnológica de Pereira, Facultad de Ingenierías, programa de Ingeniería de Sistemas y Computación.</small>
+<footer class="vh-footer">
+  <div class="container vh-footer-inner">
+    <div class="vh-groups" role="group" lang="{{ visualstruct_locale }}" aria-label="{{ 'Research groups' if visualstruct_locale == 'en' else 'Grupos de investigación' }}">
+      <figure><img src="{{ url_for('static', filename='brand/academia/nyquist.jpg') }}" alt=""><figcaption>{{ 'Nyquist Research Group' if visualstruct_locale == 'en' else 'Grupo de Investigación Nyquist' }}</figcaption></figure>
+      <figure><img src="{{ url_for('static', filename='brand/academia/robotica-aplicada.jpg') }}" alt=""><figcaption>{{ 'Applied Robotics Research Group' if visualstruct_locale == 'en' else 'Grupo de Investigación Robótica Aplicada' }}</figcaption></figure>
+    </div>
+    <strong class="vh-universidad" lang="es">Universidad Tecnológica de Pereira</strong>
   </div>
 </footer>

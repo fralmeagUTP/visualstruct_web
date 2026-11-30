@@ -1,6 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Ayuda | {{ help_data.title }}{% endblock %}
+{% from "help/_translate.html" import tr with context %}
+{% set has_english_guide = visualstruct_locale == "en" %}
+{% block page_lang %}{{ visualstruct_locale }}{% endblock %}
+{% block title %}{{ tr("Ayuda", "Help") }} | {{ help_text(help_data.title) }}{% endblock %}
 {% block content %}
+{% if has_english_guide %}
+{% set exercise_url = url_for('hierarchical.structure_page', structure_id=structure_id, lang='en') %}
+{% include "help/_structure_english.html" %}
+<details class="help-original-reference">
+  <summary>Full original reference (Spanish)</summary>
+  <div lang="es">
+{% endif %}
 <section>
   <h2>{{ help_data.title }}</h2>
   {% include "help/_student_start.html" %}
@@ -54,4 +64,8 @@
     </a>
   </p>
 </section>
+{% if has_english_guide %}
+  </div>
+</details>
+{% endif %}
 {% endblock %}

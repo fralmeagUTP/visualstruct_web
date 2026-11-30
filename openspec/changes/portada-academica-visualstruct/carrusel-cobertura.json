@@ -1,0 +1,21 @@
+{
+  "pila": "structure:sequential/stack",
+  "cola": "structure:sequential/queue",
+  "prioridad": "structure:sequential/priority_queue",
+  "avl": "structure:hierarchical/avl",
+  "abb": "structure:hierarchical/abb",
+  "rojo-negro": "structure:hierarchical/red_black",
+  "monticulo": "structure:hierarchical/binary_heap",
+  "lista-enlazada": "structure:sequential/linked_list",
+  "lista-circular": "structure:sequential/circular_list",
+  "sublista": "structure:sequential/sublist",
+  "hash": "structure:hash/hash_table",
+  "grafo": "structure:graph/graph",
+  "bfs": "algorithm:graph/recorridos/run_bfs",
+  "dfs": "algorithm:graph/recorridos/run_dfs",
+  "dijkstra": "algorithm:graph/camino-minimo/run_dijkstra",
+  "bellman-ford": "algorithm:graph/camino-minimo/run_bellman_ford",
+  "prim": "algorithm:graph/expansion-minima/run_prim",
+  "kruskal": "algorithm:graph/expansion-minima/run_kruskal",
+  "ordenamiento": "structure:sorting/sorting_array"
+}

@@ -147,7 +147,7 @@ function renderStackCleanupState(state, memory, container) {
   const auxText = !aux ? "fuera de alcance" : !aux.valid ? "indeterminado; no leer" : aux.value || "NULL";
   const nodeMarkup = node => `<article class="stack-linked-node ${node.status === "detached" ? "sim-detached" : ""}" data-stack-cleanup-node="${escapeHtml(node.id)}" data-stack-cleanup-status="${escapeHtml(node.status)}" data-stack-cleanup-mask="${node.initialized_mask}"><div class="stack-linked-node-id">${escapeHtml(node.id)}</div><div class="stack-linked-field"><span>nro</span><strong>${escapeHtml(node.fields.nro)}</strong></div>${linked ? `<div class="stack-linked-field"><span>sgte</span><strong>${escapeHtml(node.fields.sgte || "NULL")}</strong></div>` : ""}<small>${node.status === "detached" ? "desconectado; sigue vivo hasta free" : "alcanzable desde cabeza"}</small></article>`;
   const deadMarkup = retired.map(node => `<article class="stack-linked-node is-freed" data-stack-cleanup-node="${escapeHtml(node.id)}" data-stack-cleanup-status="freed" data-stack-cleanup-mask="0"><code>${escapeHtml(node.id)}</code> liberado; campos actuales indeterminados. <small>Historia antes de free: ${escapeHtml(JSON.stringify(node.historical_fields))}</small></article>`).join("");
-  container.innerHTML = `<div class="stack-linked-pointer" data-stack-cleanup-root="${escapeHtml(memory.root.value || "NULL")}"><strong>cabeza del llamador</strong><code>${escapeHtml(memory.root.value || "NULL")}</code></div><div class="stack-linked-pointer" data-stack-cleanup-aux-valid="${aux ? String(aux.valid) : "out-of-scope"}"><strong>aux · ptrPila</strong><code>${escapeHtml(auxText)}</code></div><div class="stack-linked-chain">${live.map(nodeMarkup).join("") || "Sin nodos vivos."}</div><div>${deadMarkup}</div><small>Identidades simbólicas de esta llamada; root prestado sigue vivo. No se siguen pointers retirados.</small>`;
+  container.innerHTML = `<div class="stack-linked-pointer" data-stack-cleanup-root="${escapeHtml(memory.root.value || "NULL")}"><strong>cabeza del llamador</strong><code>${escapeHtml(memory.root.value || "NULL")}</code></div><div class="stack-linked-pointer" data-stack-cleanup-aux-valid="${aux ? String(aux.valid) : "out-of-scope"}"><strong>aux · ptrPila</strong><code data-vs-seq-status>${escapeHtml(auxText)}</code></div><div class="stack-linked-chain">${live.map(nodeMarkup).join("") || "Sin nodos vivos."}</div><div>${deadMarkup}</div><small>Identidades simbólicas de esta llamada; root prestado sigue vivo. No se siguen pointers retirados.</small>`;
 }
 
 function renderStackPushState(state, memory, container) {
@@ -3912,7 +3912,10 @@ function initStructurePage(model) {
   simExecuteButton?.addEventListener("click", executeNewOperation);
 
   resetButton?.addEventListener("click", async () => {
-    if (!window.confirm("¿Restablecer el TAD y borrar su historial de esta sesión?")) {
+    const resetPrompt = document.documentElement.dataset.vsLocale === "en"
+      ? "Reset the ADT and clear its history for this session?"
+      : "¿Restablecer el TAD y borrar su historial de esta sesión?";
+    if (!window.confirm(resetPrompt)) {
       return;
     }
     const response = await fetch(form.dataset.resetUrl, { method: "POST" });

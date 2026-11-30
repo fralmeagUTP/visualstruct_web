@@ -1,0 +1,34 @@
+.site-header .visualstruct-brand {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 2px 0;
+  border-radius: .375rem;
+  margin-bottom: .45rem;
+}
+.site-header .visualstruct-brand img {
+  display: block;
+  width: clamp(9.5rem, 25vw, 13rem);
+  max-width: 100%;
+  height: auto;
+}
+.site-header .visualstruct-brand:focus-visible {
+  outline: 2px solid #fffaf2;
+  outline-offset: 4px;
+}
+[hidden]#didactic-context { display:none !important; }
+#didactic-context:not([hidden]) { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .7rem; max-width:100%; }
+html[data-code-option="unavailable"] .didactic-technical { display:none !important; }
+
+.vh-footer { background:#f0f3ea; border-top:1px solid #d8e3d9; }
+.vh-footer-inner { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1.25rem; padding:1.5rem 0; }
+.vh-footer p:not(.vh-kicker) { margin:.2rem 0 0; color:#486258; font-size:.89rem; }
+.vh-groups { display:flex; flex-wrap:wrap; gap:1rem; }
+.vh-groups figure { display:flex; align-items:center; gap:.55rem; margin:0; max-width:12.5rem; }
+.vh-groups img { width:45px; height:45px; border:1px solid #d8e3d9; border-radius:.35rem; background:white; padding:2px; object-fit:contain; }
+.vh-groups figcaption { font-size:.76rem; line-height:1.25; max-width:14ch; }
+.vh-footer-inner { display:grid; justify-items:center; justify-content:center; gap:.85rem; text-align:center; }
+.vh-groups { justify-content:center; }
+.vh-groups figure { text-align:left; }
+.vh-universidad { font-size:.88rem; }
+.vh-groups img { width:62px; height:62px; }
+@media (max-width: 700px) { .vh-groups img { width:56px; height:56px; } }

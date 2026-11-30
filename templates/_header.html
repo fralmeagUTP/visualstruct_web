@@ -1,23 +1,34 @@
-<header class="site-header">
-  <div class="container">
-    <div class="site-header-content">
-      <div class="site-header-logos" aria-label="Logos institucionales">
-        <img
-          class="site-header-logo"
-          src="{{ url_for('main.asset_file', filename='logo_UTP.jpg') }}"
-          alt="Logo UTP"
-        >
-        <img
-          class="site-header-logo"
-          src="{{ url_for('main.asset_file', filename='Logo_ISC.jpg') }}"
-          alt="Logo Ingeniería de Sistemas y Computación"
-        >
-      </div>
-      <div class="site-header-text">
-        <h1>Visualizador Web de Estructuras de Datos</h1>
-        <p>Aprende estructuras de datos con operaciones reales y visualización interactiva.</p>
-      </div>
+{% set en = visualstruct_locale == 'en' %}
+{% macro tr(es, english) -%}{{ english if en else es }}{%- endmacro %}
+{% macro menu() %}
+  <a href="{{ url_for('main.index', lang='en' if en else 'es') }}" {% if request.endpoint == 'main.index' %}aria-current="page"{% endif %}>{{ tr('Inicio', 'Home') }}</a>
+  <a href="{{ url_for('sorting.sorting_view', lang=visualstruct_locale) }}">{{ tr('Ordenamiento', 'Sorting') }}</a>
+  <a href="{{ url_for('sequential.sequential_index', lang=visualstruct_locale) }}">{{ tr('Secuenciales', 'Sequential') }}</a>
+  <a href="{{ url_for('hierarchical.hierarchical_index', lang=visualstruct_locale) }}">{{ tr('Jerárquicas', 'Trees') }}</a>
+  <a href="{{ url_for('graph.graph_index', lang=visualstruct_locale) }}">{{ tr('Grafos', 'Graphs') }}</a>
+  <a href="{{ url_for('hash.structure_page', structure_id='hash_table', lang=visualstruct_locale) }}">{{ tr('Tabla hash', 'Hash table') }}</a>
+  <a href="{{ url_for('help.user_manual', lang=visualstruct_locale) }}">{{ tr('Ayuda', 'Help') }}</a>
+{% endmacro %}
+<header class="vh-header" lang="{{ visualstruct_locale }}">
+  <div class="container vh-head-inner">
+    <a class="vh-brand" href="{{ url_for('main.index', lang=visualstruct_locale) }}" aria-label="{{ tr('Inicio de VisualStruct', 'VisualStruct home') }}">
+      <img src="{{ url_for('static', filename='brand/visualstruct-logo.svg') }}" alt="" width="385" height="72">
+    </a>
+    <div class="vh-nav" aria-label="{{ tr('Navegación e idioma', 'Navigation and language') }}">
+      <nav class="vh-main-links" aria-label="{{ tr('Navegación principal', 'Main navigation') }}">{{ menu() }}</nav>
+      <details class="vh-mobile-menu">
+        <summary>{{ tr('Menú', 'Menu') }}</summary>
+        <nav aria-label="{{ tr('Navegación principal', 'Main navigation') }}">{{ menu() }}</nav>
+      </details>
+      <span class="vh-languages" role="group" aria-label="{{ tr('Idioma', 'Language') }}">
+        <a href="{{ request.script_root ~ request.path ~ '?lang=es' }}" lang="es" hreflang="es" aria-label="Español"{% if not en %} aria-current="true"{% endif %}>ES</a>
+        <a href="{{ request.script_root ~ request.path ~ '?lang=en' }}" lang="en" hreflang="en" aria-label="English"{% if en %} aria-current="true"{% endif %}>EN</a>
+      </span>
+      <p id="vs-language-status" class="vh-sr-only" role="status"></p>
+    </div>
+    <div class="vh-instituciones" aria-label="{{ tr('Identidad institucional', 'Institutional identity') }}">
+      <img class="vh-isc" src="{{ url_for('static', filename='brand/academia/ingenieria-sistemas-computacion.jpg') }}" alt="{{ tr('Ingeniería de Sistemas y Computación', 'Systems and Computer Engineering') }}">
+      <img class="vh-utp" src="{{ url_for('static', filename='brand/academia/utp-verde.svg') }}" alt="Universidad Tecnológica de Pereira">
     </div>
   </div>
 </header>
-

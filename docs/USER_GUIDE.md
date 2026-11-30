@@ -90,13 +90,13 @@ Crea un grafo no dirigido con vértices 1, 2, 3 y aristas 1–2 de peso 4, 2–3
 
 - Usa Construcción, Recorridos, Camino mínimo y Expansión mínima según la pregunta.
 - Identificadores y pesos son enteros de 32 bits. 2.0 se normaliza a 2; fracciones y valores fuera de rango se rechazan.
-- Máximo visual: 15 vértices. Empieza con 3 o 4 para seguir fácilmente las instrucciones.
+- Máximo visual: 30 vértices distintos. Empieza con 3 o 4 para seguir fácilmente las instrucciones.
 - Dijkstra rechaza pesos negativos, incluso desconectados. Bellman-Ford detecta ciclos negativos alcanzables.
 - Prim y Kruskal requieren conexiones simétricas y conectividad en el grafo no dirigido. Un grafo desconectado no devuelve un bosque exitoso.
-- Una traza admite hasta 4.000 eventos C/llamador más la publicación final. Si supera ese presupuesto se rechaza su preparación, sin truncarla. Reduce el ejemplo o usa modo normal para obtener el resultado completo sin guardar esa traza extensa.
+- El presupuesto de una traza es independiente del número de vértices: hasta 4.000 eventos C/llamador más la publicación final. Si supera ese presupuesto se rechaza su preparación, sin truncarla. Reduce el ejemplo o usa modo normal para obtener el resultado completo sin guardar esa traza extensa.
 - Historiales del contrato anterior se conservan suspendidos, no vacíos. Expórtalos antes de confirmar Restablecer datos; no se reinterpretan silenciosamente.
 
-**Referencia avanzada:** el C sigue el código del libro. `GrafoEstado` distingue OK, MEMORIA, NO_EXISTE, PESO_NEGATIVO, CICLO_NEGATIVO, DESCONECTADO, ARGUMENTO y RANGO. NULL no basta para concluir error: un camino de un vértice a sí mismo puede tener cero arcos y estar bien. Distancias `long long` y marca alcanzable son independientes; INT_MAX no es infinito. Eliminar vértice elimina sus arcos incidentes dentro del C. Las listas de vértices/arcos consultadas son prestadas; resultados propios se liberan con la función correspondiente. El modo no dirigido hace una llamada por sentido: si falla la segunda, no deshace la primera.
+**Referencia avanzada:** usa las firmas del encabezado C; no declares ni pases `GrafoEstado` a las funciones públicas. El diagnóstico interno del visualizador distingue OK, MEMORIA, NO_EXISTE, PESO_NEGATIVO, CICLO_NEGATIVO, DESCONECTADO, ARGUMENTO y RANGO. NULL no basta para concluir error: un camino de un vértice a sí mismo puede tener cero arcos y estar bien. Distancias `long long` y marca alcanzable son independientes; INT_MAX no es infinito. Eliminar vértice elimina sus arcos incidentes dentro del C. Las listas de vértices/arcos consultadas son prestadas; resultados propios se liberan con la función correspondiente. El modo no dirigido hace una llamada por sentido: si falla la segunda, no deshace la primera.
 
 Ayuda: `/help/graph`.
 

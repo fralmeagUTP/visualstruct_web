@@ -2,13 +2,29 @@
 (function () {
   "use strict";
   const states = new WeakMap();
-  function publish(el, stdout, emptyText = "(sin salida printf en esta ruta)") {
+  const emptyConsoles = new Set();
+  const placeholder = "(sin salida printf en esta ruta)";
+  const localizedPlaceholder = () => window.document?.documentElement?.dataset?.vsLocale === "en"
+    ? "(no printf output in this view)" : placeholder;
+  window.document?.addEventListener?.("visualstruct:locale-change", () => {
+    for (const element of emptyConsoles) {
+      if (!element.isConnected || element.dataset.consoleCopy !== "") emptyConsoles.delete(element);
+      else element.textContent = localizedPlaceholder();
+    }
+  });
+  function publish(el, stdout, emptyText = placeholder) {
     if (!el) return;
     const top = el.scrollTop, left = el.scrollLeft;
     const atEnd = el.scrollHeight - el.clientHeight - top <= 4;
     const text = String(stdout ?? "");
     el.dataset.consoleCopy = text;
-    el.textContent = text || emptyText;
+    if (!text && emptyText === placeholder) {
+      el.textContent = localizedPlaceholder();
+      emptyConsoles.add(el);
+    } else {
+      el.textContent = text || emptyText;
+      emptyConsoles.delete(el);
+    }
     el.style.whiteSpace = "pre";
     el.scrollTop = atEnd ? el.scrollHeight : top;
     el.scrollLeft = left;

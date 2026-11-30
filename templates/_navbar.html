@@ -1,40 +1,35 @@
-<nav class="site-nav">
+{% if request.endpoint in ["sequential.structure_page","hierarchical.structure_page","graph.structure_page","graph.structure_phase_page","hash.structure_page","sorting.sorting_view","sorting.sorting_view_alias"] %}
+<nav class="site-nav" lang="{{ visualstruct_locale }}" aria-label="{{ "Visualizer tools" if visualstruct_locale == "en" else "Herramientas del visualizador" }}">
   <div class="container nav-row">
-    <div class="nav-links">
-      <a href="{{ url_for('main.index') }}">Inicio</a>
-      <a href="{{ url_for('sorting.sorting_view') }}">Ordenamiento</a>
-      <a href="{{ url_for('sequential.sequential_index') }}">Estructuras Secuenciales</a>
-      <a href="{{ url_for('hierarchical.hierarchical_index') }}">Estructuras Jerárquicas</a>
-      <a href="{{ url_for('graph.graph_index') }}">Grafos</a>
-      <a href="{{ url_for('hash.structure_page', structure_id='hash_table') }}">Tablas Hash</a>
-      <a href="{{ url_for('help.user_manual') }}">Manual de uso</a>
-    </div>
     <div class="nav-tools">
+      <div id="didactic-context" hidden>
       <label class="didactic-mode-switch nav-didactic-switch" for="didactic-mode-switch">
-        <input id="didactic-mode-switch" type="checkbox" aria-describedby="didactic-mode-help" aria-label="Mostrar código y detalles técnicos">
-        <span>Mostrar código y detalles técnicos</span>
+        <input id="didactic-mode-switch" type="checkbox" disabled aria-describedby="didactic-mode-help" aria-label="{{ "Show code and technical details" if visualstruct_locale == "en" else "Mostrar código y detalles técnicos" }}">
+        <span>{{ "Show code and technical details" if visualstruct_locale == "en" else "Mostrar código y detalles técnicos" }}</span>
       </label>
-      <small id="didactic-mode-help">Oculta o muestra C y memoria dentro de los módulos.</small>
-      <div id="export-jpg-controls" class="nav-export-controls" role="group" aria-label="Exportar imagen JPG" aria-describedby="export-jpg-help">
+      <small id="didactic-mode-help">{{ "Show or hide C code and memory details within modules." if visualstruct_locale == "en" else "Oculta o muestra C y memoria dentro de los módulos." }}</small>
+      </div>
+      <div id="export-jpg-controls" class="nav-export-controls" role="group" aria-label="{{ "Export a JPG image" if visualstruct_locale == "en" else "Exportar imagen JPG" }}" aria-describedby="export-jpg-help">
         <label class="nav-export-option" for="export-jpg-quality">
-          Calidad JPG
-          <select id="export-jpg-quality" aria-label="Calidad de exportación JPG">
-            <option value="0.80">Media</option>
-            <option value="0.92" selected>Alta</option>
-            <option value="1.00">Máxima</option>
+          {{ "JPG quality" if visualstruct_locale == "en" else "Calidad JPG" }}
+          <select id="export-jpg-quality" aria-label="{{ "JPG export quality" if visualstruct_locale == "en" else "Calidad de exportación JPG" }}">
+            <option value="0.80">{{ "Medium" if visualstruct_locale == "en" else "Media" }}</option>
+            <option value="0.92" selected>{{ "High" if visualstruct_locale == "en" else "Alta" }}</option>
+            <option value="1.00">{{ "Maximum" if visualstruct_locale == "en" else "Máxima" }}</option>
           </select>
         </label>
         <label class="nav-export-option" for="export-jpg-scale">
-          Resolución
-          <select id="export-jpg-scale" aria-label="Escala de exportación JPG">
+          {{ "Resolution" if visualstruct_locale == "en" else "Resolución" }}
+          <select id="export-jpg-scale" aria-label="{{ "JPG export scale" if visualstruct_locale == "en" else "Escala de exportación JPG" }}">
             <option value="1">1x</option>
             <option value="2" selected>2x</option>
             <option value="3">3x</option>
           </select>
         </label>
-        <small id="export-jpg-help">Solo cambia el archivo descargado: mayor calidad reduce compresión; 3x tiene más píxeles y pesa más. No cambia el zoom en pantalla.</small>
-        <button id="export-visual-jpg-btn" class="nav-export-btn" type="button">Exportar JPG</button>
+        <small id="export-jpg-help">{{ "This changes only the downloaded file. Higher quality reduces compression; 3x uses more pixels and makes a larger file. It does not change the on-screen zoom." if visualstruct_locale == "en" else "Solo cambia el archivo descargado: mayor calidad reduce compresión; 3x tiene más píxeles y pesa más. No cambia el zoom en pantalla." }}</small>
+        <button id="export-visual-jpg-btn" class="nav-export-btn" type="button">{{ "Export JPG" if visualstruct_locale == "en" else "Exportar JPG" }}</button>
       </div>
     </div>
   </div>
 </nav>
+{% endif %}

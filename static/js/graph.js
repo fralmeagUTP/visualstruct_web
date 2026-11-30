@@ -1,3 +1,5 @@
+function gL(es, en) { return window.GraphHashLocale?.choose(es, en) ?? es; }
+
 // Canonical-book presentation: return value, status and ownership are distinct.
 function gGraphPhaseLabel(frame) {
   if(!frame?.book_instruction_model)return window.ContextualHelp?.phaseLabel(frame) || frame?.phase?.label || '—';
@@ -14,22 +16,44 @@ function gGraphTeachingFrame(frame) {
   return projected;
 }
 function gBookNoTraceMarkup(data) {
-  return `<ul><li><strong>Resultado normal sin traza:</strong> la llamada C ya terminó; no hay instrucciones guardadas para avanzar o retroceder.</li><li><strong>Resultado registrado:</strong> ${gEscape(data.message || 'Consulta el resultado C y el estado final.')}</li><li><strong>Para estudiar los pasos:</strong> usa un grafo menor o una operación dentro del presupuesto de traza. El resultado actual no se convierte en pasos inventados.</li></ul>`;
+  const raw = data.message || gL("Consulta el resultado C y el estado final.", "See the C result and final state.");
+  const result = data.message ? window.GraphHashLocale?.detail(raw) ?? gEscape(raw) : gEscape(raw);
+  return `<ul><li><strong>${gL("Resultado normal sin traza:", "Normal result without a trace:")}</strong> ${gL("la llamada C ya terminó; no hay instrucciones guardadas para avanzar o retroceder.", "the C call is complete; no instructions were saved to step through.")}</li><li><strong>${gL("Resultado registrado:", "Recorded result:")}</strong> ${result}</li><li><strong>${gL("Para estudiar los pasos:", "To study the steps:")}</strong> ${gL("usa un grafo menor o una operación dentro del presupuesto de traza. El resultado actual no se convierte en pasos inventados.", "use a smaller graph or an operation within the trace budget. No steps are invented from the current result.")}</li></ul>`;
 }
 function gBookStatusMarkup(record) {
   if (!record || record.source_contract !== 'graph-book/v1') return '';
-  const states=['Correcto','No se pudo reservar memoria','No existe el elemento o la ruta','Peso negativo no permitido','Ciclo negativo alcanzable','Grafo desconectado','Argumento o simetría no válidos','Resultado fuera de rango'];
+  const states = [
+    gL("Correcto", "OK"),
+    gL("No se pudo reservar memoria", "Memory allocation failed"),
+    gL("No existe el elemento o la ruta", "Element or path does not exist"),
+    gL("Peso negativo no permitido", "Negative weight not allowed"),
+    gL("Ciclo negativo alcanzable", "Reachable negative cycle"),
+    gL("Grafo desconectado", "Disconnected graph"),
+    gL("Argumento o simetría no válidos", "Invalid argument or symmetry"),
+    gL("Resultado fuera de rango", "Result out of range"),
+  ];
   const status=record.c_status;
-  const text=Number.isInteger(status) ? `${record.c_status_name} (${status}): ${states[status] || 'estado registrado'}` : 'Esta función no entrega GrafoEstado.';
+  const text=Number.isInteger(status) ? `${record.c_status_name} (${status}): ${states[status] || gL("estado registrado", "recorded status")}` : gL("Esta función no requiere un diagnóstico adicional.", "This function does not require an additional diagnostic.");
   const returned=record.c_return;
   const value=typeof returned==='object' ? gTeachingValue(returned) : String(returned ?? 'void');
-  const ownership=record.ownership==='borrowed'?' Lista prestada del grafo: no se libera como resultado propio.':record.ownership==='owned'?(returned==='NULL'?' No hay nodos devueltos que liberar.':' Lista propia: el caller conserva el contenido y libera los nodos después de recibirlos.'):'';
-  return `<p class="graph-book-status"><strong>Contrato C:</strong> ${gEscape(text)} <strong>Retorno C registrado:</strong> ${gEscape(value)}.${returned==='NULL' && status===0?' NULL con GRAFO_OK es un resultado vacío válido, no un error.':''}${ownership}</p>`;
+  const ownership=record.ownership==='borrowed'?gL(' Lista prestada del grafo: no se libera como resultado propio.', ' List borrowed from the graph: do not free it as an owned result.'):record.ownership==='owned'?(returned==='NULL'?gL(' No hay nodos devueltos que liberar.', ' There are no returned nodes to free.'):gL(' Lista propia: el caller conserva el contenido y libera los nodos después de recibirlos.', ' Owned list: the caller retains its contents and frees the nodes after receiving them.')):'';
+  return `<p class="graph-book-status"><strong>${gL("Contrato C:", "C contract:")}</strong> ${gEscape(text)} <strong>${gL("Retorno C registrado:", "Recorded C return:")}</strong> ${gEscape(value)}.${returned==='NULL' && status===0?gL(" NULL con GRAFO_OK es un resultado vacío válido, no un error.", " NULL with GRAFO_OK is a valid empty result, not an error."):''}${ownership}</p>`;
 }
 function gBookFunctionLine(source, symbol) {
   if (!/^[A-Za-z_]\w*$/.test(symbol || '')) return -1;
   const pattern=new RegExp('^\\s*(?:static\\s+)?(?:void|int|long\\s+long|size_t|Grafo|ListaVertice|ListaArco)\\s*\\**\\s*'+symbol+'\\s*\\(');
   return String(source).replaceAll('\r\n','\n').split('\n').findIndex(line=>pattern.test(line));
+}
+// Hide other operations without changing the C rows or their trace indices.
+function gApplyGraphCodeScope(model, operationName) {
+  const code=gById('op-pseudocode');
+  if(!code)return;
+  const scope=model.didactic?.operation_code_scopes?.[operationName];
+  code.dataset.operation=operationName || '';
+  code.querySelectorAll('.code-line').forEach(row=>{
+    const line=Number(row.dataset.line);
+    row.classList.toggle('graph-code-excluded',Boolean(scope && !scope.ranges.some(([start,end])=>line>=start && line<=end)));
+  });
 }
 function gFocusBookFunction(model, operationName) {
   const code=gById('op-pseudocode'), symbol=model.didactic?.operation_functions?.[operationName];
@@ -65,7 +89,7 @@ function initSuspendedBookGraph(model) {
   });}
   const reset=gById('graph-reset-button');
   if(reset){reset.disabled=false;reset.addEventListener('click',async()=>{
-    if(!window.confirm('¿Borrar el historial de esta sesión y empezar un grafo nuevo con el C del libro? Exporta primero si necesitas conservarlo.'))return;
+    if(!window.confirm(gL("¿Borrar el historial de esta sesión y empezar un grafo nuevo con el C del libro? Exporta primero si necesitas conservarlo.", "Delete this session’s history and start a new graph with the book’s C implementation? Export first if you need to keep it.")))return;
     reset.disabled=true;
     try{const response=await fetch(controls.dataset.resetUrl,{method:'POST'}),data=await response.json();if(!response.ok || !data.success)throw new Error(data.message || 'No se pudo restablecer.');window.location.reload();}
     catch(error){showGraphMessage(error.message,false);reset.disabled=false;}
@@ -114,6 +138,15 @@ function gTeachingValue(value) {
   if (typeof value === "object") return Object.entries(value).map(([key,item]) => `${key}: ${gTeachingValue(item)}`).join(" · ");
   return String(value);
 }
+function gGraphReturnMarkup(frame) {
+  const st=frame.memory_display || frame.memory_state || {};
+  const cell=st.external?.result;
+  const received=cell && Object.hasOwn(cell,'value');
+  const noValue=gL('void (sin valor)','void (no value)');
+  const result=received ? (cell.value===null && cell.type==='void' ? noValue : gTeachingValue(cell.value)) : gL('Pendiente de recepción del TAD.','Waiting for the ADT return.');
+  const last=st.returned===null ? noValue : st.returned==='sin inicializar' || st.returned===undefined ? gL('Todavía no hay un retorno completado.','No return has completed yet.') : gTeachingValue(st.returned);
+  return `<p data-graph-return><strong>${gL('Resultado recibido del TAD (celda actual):','ADT return received (current storage):')}</strong> <span data-graph-tad-return>${gEscape(result)}</span><br><strong>${gL('Último retorno de función:','Last function return:')}</strong> <span data-graph-last-return>${gEscape(last)}</span></p>`;
+}
 function gGraphNodeFields(node) {
   if (node.fields !== undefined) return node.fields;
   if (node.items !== undefined) return node.items;
@@ -147,57 +180,68 @@ function gGraphMemoryMarkup(frame) {
   const rank=n=>activeFieldIds.has(String(n.id))?3:activeIds.has(String(n.id))?2:changed.has(String(n.id))?1:0;
   const ordered=[...nodes].sort((a,b)=>rank(b)-rank(a));
   const vars=[...variables].filter(v=>identifiers.has(v.name)||v.changed||typeof v.value!=='object').sort((a,b)=>Number(identifiers.has(b.name))-Number(identifiers.has(a.name))||Number(Boolean(b.changed))-Number(Boolean(a.changed))).slice(0,6);
-  return `<p class="graph-memory-context">${st?.graph ? `Cabezas C: ${gEscape(gTeachingValue(st.graph))}` : "Identidades simbólicas, no direcciones reales."}</p><div class="graph-live-variables">${vars.map(v=>`<span><code>${gEscape(v.name)}</code>${repeated.has(v.name)?` <small>(${gEscape(v.scope||v.frame_id||"ámbito actual")})</small>`:""} = ${gEscape(gTeachingValue(fieldValues.get(v) || v.value))}</span>`).join(" · ")}</div><div class="graph-live-cards">${ordered.map(n=>`<div class="graph-memory-card" data-graph-live-node="${gEscape(n.id)}"><strong>${gEscape(n.id)}</strong> <small>${gEscape(gGraphNodeKind(n.kind))}${n.borrowed ? " · prestado" : ""}</small><div>${gEscape(gTeachingValue(gGraphNodeFields(n)) )}</div></div>`).join("") || "Sin reservas registradas en este paso."}</div>`;
+  return `<p class="graph-memory-context">${st?.graph ? `${gL("Cabezas C: ", "C heads: ")}${gEscape(gTeachingValue(st.graph))}` : gL("Identidades simbólicas, no direcciones reales.", "Symbolic identities, not actual addresses.")}</p><div class="graph-live-variables">${vars.map(v=>`<span><code>${gEscape(v.name)}</code>${repeated.has(v.name)?` <small>(${gEscape(v.scope||v.frame_id||gL("ámbito actual", "current scope"))})</small>`:""} = ${gEscape(gTeachingValue(fieldValues.get(v) || v.value))}</span>`).join(" · ")}</div><div class="graph-live-cards">${ordered.map(n=>`<div class="graph-memory-card" data-graph-live-node="${gEscape(n.id)}"><strong>${gEscape(n.id)}</strong> <small>${gEscape(gGraphNodeKind(n.kind))}${n.borrowed ? gL(" · prestado", " · borrowed") : ""}</small><div>${gEscape(gTeachingValue(gGraphNodeFields(n)) )}</div></div>`).join("") || gL("Sin reservas registradas en este paso.", "No allocations recorded at this step.")}</div>`;
 }
 function initGraphClassroom() {
   const workspace=document.querySelector('.graph-primary-workspace'), row=document.querySelector('.graph-control-row');
   if(!workspace || !row)return;
-  const toolbar=document.createElement('section');toolbar.className='graph-classroom-controls';toolbar.setAttribute('aria-label','Controlar ejecución');
+  const toolbar=document.createElement('section');toolbar.className='graph-classroom-controls';const paintToolbarLabel = () => toolbar.setAttribute("aria-label", gL("Controlar ejecución", "Control execution"));
+  paintToolbarLabel();
+  window.GraphHashLocale?.onRefresh(toolbar, paintToolbarLabel);
   toolbar.appendChild(row);
   ['graph-step-metadata','graph-sim-status'].forEach(id=>{const el=gById(id);if(el)toolbar.appendChild(el);});
   workspace.before(toolbar);
 }
 
+function gAuxiliaryLabel(frame) {
+  const labels = {
+    adjacency:gL('Lista de adyacencia','Adjacency list'),queue:frame.book_instruction_model?gL('Cola de índices (Trabajo.prev)','Index queue (Trabajo.prev)'):gL('Cola','Queue'),
+    stack:gL('Pila','Stack'),recursive_stack:gL('Pila recursiva','Recursive stack'),linear_scan:gL('Búsqueda lineal','Linear scan'),
+    edge_passes:gL('Pasadas por arcos','Passes over arcs'),union_find:gL('Conjuntos disjuntos','Disjoint sets'),priority_queue:gL('Cola de prioridad','Priority queue'),none:gL('Sin auxiliar','No auxiliary structure')
+  };
+  return labels[frame.auxiliary?.kind] || gL('Auxiliar actual','Current auxiliary structure');
+}
 function renderGraphPedagogy(frame,level){
   if(!frame)return;
   const summary=gById("graph-pedagogy-summary"),representation=gById("graph-representation-view"),aux=gById("graph-auxiliary-view"),traversal=gById("graph-traversal-view"),table=gById("graph-table-view"),relaxation=gById("graph-relaxation-view"),condition=gById("graph-condition-view"),invariant=gById("graph-invariant-view");
-  if(summary)summary.innerHTML=`<strong>${gEscape(gGraphPhaseLabel(frame))}</strong>: ${gEscape(frame.narration?.[level]||frame.narration?.intermediate||"")}`;
-  window.ContextualHelp?.frame("graph", gGraphTeachingFrame(frame), level);
-  if(representation){const adjacency=frame.representation?.adjacency||{},degrees=frame.representation?.degrees||[];representation.innerHTML=`<p><strong>${frame.representation?.directed?"Arcos dirigidos (→)":"Aristas no dirigidas (—)"}</strong></p><ul>${Object.entries(adjacency).map(([vertex,items])=>`<li><code>${gEscape(vertex)}</code>: ${items.length?items.map((item)=>`${gEscape(item.vertex)}(${gEscape(item.weight)})`).join(", "):"∅"}</li>`).join("")}</ul><p>${degrees.map((item)=>frame.representation?.directed?`${gEscape(item.vertex)}: entrada ${item.in_degree}, salida ${item.out_degree}`:`${gEscape(item.vertex)}: grado ${item.degree}`).join(" · ")}</p><p>Reservados: ${frame.memory?.allocated?.length||0}; liberados: ${frame.memory?.freed?.length||0}; ${frame.book_instruction_model ? `referencias a reservas retiradas: ${frame.memory?.retired_references?.length||0}. No se certifica la ausencia de otros punteros inválidos` : `punteros colgantes: ${frame.memory?.dangling_references?.length||0}`}</p>`;}
-  if(aux)aux.innerHTML=`<strong>${gEscape(frame.auxiliary?.kind||"—")}</strong><br>Contenido: <code>${gEscape(JSON.stringify(frame.auxiliary?.items||[]))}</code><br>Seleccionado: ${gEscape(frame.auxiliary?.selected??"—")} · Iteración: ${gEscape(frame.auxiliary?.iteration??"—")}`;
-  if(traversal)traversal.innerHTML=`${frame.book_instruction_model?"Arcos de la lista C actual":"Árbol/bosque"}: <code>${gEscape(JSON.stringify(frame.traversal?.tree_edges||[]))}</code><br>Orden descubierto: <code>${gEscape(JSON.stringify(frame.traversal?.discovery_order||[]))}</code><br>Activo: ${gEscape(frame.traversal?.active??"—")}`;
-  if(table)table.innerHTML=`<table><thead><tr><th>Vértice</th><th>Estado</th><th>Distancia</th><th>Predecesor</th><th>Iteración</th></tr></thead><tbody>${(frame.vertices||[]).map((item)=>`<tr><td>${gEscape(item.id)}</td><td>${gEscape(item.status)}</td><td>${gEscape(item.distance??(frame.book_instruction_model?"no alcanzado / no calculado":"∞"))}</td><td>${gEscape(item.predecessor??"—")}</td><td>${gEscape(frame.auxiliary?.iteration??"—")}</td></tr>`).join("")}</tbody></table>`;
-  if(relaxation)relaxation.innerHTML=frame.relaxation?`<code>${gEscape(frame.relaxation.expression)}</code><br>${gEscape(frame.relaxation.old_distance??"∞")} &gt; ${gEscape(frame.relaxation.candidate??"∞")} ⇒ <strong>${frame.relaxation.success?"relajación exitosa":"sin cambio"}</strong><br>Nuevo valor: ${gEscape(frame.relaxation.new_distance??"∞")}; predecesor: ${gEscape(frame.relaxation.predecessor??"—")}`:"No se evalúa una relajación en este paso.";
-  if(condition)condition.innerHTML=frame.condition?`<code>${gEscape(frame.condition.substituted)}</code> ⇒ <strong>${gEscape(frame.condition.result)}</strong><br>${gEscape(frame.condition.consequence)}`:`Arista activa: ${gEscape(frame.active_edge?`${frame.active_edge.from} → ${frame.active_edge.to} (peso ${frame.active_edge.weight})`:"—")}`;
+  if(summary)summary.innerHTML=`<strong>${window.GraphHashLocale?.detail(gGraphPhaseLabel(frame)) ?? gEscape(gGraphPhaseLabel(frame))}</strong>: ${window.GraphHashLocale?.detail(frame.narration?.[level]||frame.narration?.intermediate||"") ?? gEscape(frame.narration?.[level]||frame.narration?.intermediate||"")}`;
+  const teachingFrame = gGraphTeachingFrame(frame);
+  window.ContextualHelp?.frame("graph", window.GraphHashLocale?.localizedFrame(teachingFrame) ?? teachingFrame, level);
+  if(representation){const adjacency=frame.representation?.adjacency||{},degrees=frame.representation?.degrees||[];representation.innerHTML=`<p><strong>${frame.representation?.directed?gL("Arcos dirigidos (→)", "Directed arcs (→)"):gL("Aristas no dirigidas (—)", "Undirected edges (—)")}</strong></p><ul>${Object.entries(adjacency).map(([vertex,items])=>`<li><code>${gEscape(vertex)}</code>: ${items.length?items.map((item)=>`${gEscape(item.vertex)}(${gEscape(item.weight)})`).join(", "):"∅"}</li>`).join("")}</ul><p>${degrees.map((item)=>frame.representation?.directed?`${gEscape(item.vertex)}: ${gL("entrada ", "in-degree ")}${item.in_degree}, ${gL("salida ", "out-degree ")}${item.out_degree}`:`${gEscape(item.vertex)}: ${gL("grado ", "degree ")}${item.degree}`).join(" · ")}</p><p>${gL("Reservados: ", "Allocated: ")}${frame.memory?.allocated?.length||0}; ${gL("liberados: ", "freed: ")}${frame.memory?.freed?.length||0}; ${frame.book_instruction_model ? `${gL("referencias a reservas retiradas: ", "references to ended allocations: ")}${frame.memory?.retired_references?.length||0}. ${gL("No se certifica la ausencia de otros punteros inválidos", "This does not certify the absence of other invalid pointers")}` : `${gL("punteros colgantes: ", "dangling pointers: ")}${frame.memory?.dangling_references?.length||0}`}</p>`;}
+  if(aux)aux.innerHTML=`<strong>${gEscape(gAuxiliaryLabel(frame))}</strong><br>${gL("Contenido: ", "Contents: ")}<code>${gEscape(JSON.stringify(frame.auxiliary?.items||[]))}</code><br>${gL("Seleccionado: ", "Selected: ")}${gEscape(frame.auxiliary?.selected??"—")} · ${gL("Iteración: ", "Iteration: ")}${gEscape(frame.auxiliary?.iteration??"—")}`;
+  if(traversal)traversal.innerHTML=`${frame.book_instruction_model?gL("Arcos de la lista C actual", "Arcs in the current C list"):gL("Árbol/bosque", "Tree/forest")}: <code>${gEscape(JSON.stringify(frame.traversal?.tree_edges||[]))}</code><br>${gL("Orden descubierto: ", "Discovery order: ")}<code>${gEscape(JSON.stringify(frame.traversal?.discovery_order||[]))}</code><br>${gL("Activo: ", "Active: ")}${gEscape(frame.traversal?.active??"—")}`;
+  if(table)table.innerHTML=`<table><thead><tr>${gL("<th>Vértice</th>", "<th>Vertex</th>")}${gL("<th>Estado</th>", "<th>Status</th>")}${gL("<th>Distancia</th>", "<th>Distance</th>")}${gL("<th>Predecesor</th>", "<th>Predecessor</th>")}${gL("<th>Iteración</th>", "<th>Iteration</th>")}</tr></thead><tbody>${(frame.vertices||[]).map((item)=>`<tr><td>${gEscape(item.id)}</td><td>${gEscape(item.status)}</td><td>${gEscape(item.distance??(frame.book_instruction_model?gL("no alcanzado / no calculado", "unreached / not calculated"):"∞"))}</td><td>${gEscape(item.predecessor??"—")}</td><td>${gEscape(frame.auxiliary?.iteration??"—")}</td></tr>`).join("")}</tbody></table>`;
+  if(relaxation)relaxation.innerHTML=frame.relaxation?`<code>${gEscape(frame.relaxation.expression)}</code><br>${gEscape(frame.relaxation.old_distance??"∞")} &gt; ${gEscape(frame.relaxation.candidate??"∞")} ⇒ <strong>${frame.relaxation.success?gL("relajación exitosa", "successful relaxation"):gL("sin cambio", "unchanged")}</strong><br>${gL("Nuevo valor: ", "New value: ")}${gEscape(frame.relaxation.new_distance??"∞")}; ${gL("predecesor: ","predecessor: ")}${gEscape(frame.relaxation.predecessor??"—")}`:gL("No se evalúa una relajación en este paso.","No relaxation is evaluated at this step.");
+  if(condition)condition.innerHTML=frame.condition?`<code>${gEscape(frame.condition.substituted)}</code> ⇒ <strong>${gEscape(frame.condition.result)}</strong><br>${window.GraphHashLocale?.detail(frame.condition.consequence || "") ?? gEscape(frame.condition.consequence || "")}`:`${gL("Arista activa: ", "Active edge: ")}${gEscape(frame.active_edge?`${frame.active_edge.from} → ${frame.active_edge.to} (${gL("peso","weight")} ${frame.active_edge.weight})`:"—")}`;
   if(frame.memory_state && frame.vertex_operation){
     const st=frame.memory_display || frame.memory_state;
-    if(representation)representation.innerHTML+=`<div data-graph-instruction-memory><h4>Memoria C por instrucción</h4><p data-graph-heads>${frame.instruction_event?.origin === "caller" ? "Cabezas del caller C (retira incidentes tras el retorno):" : "Cabezas C (arcos conservados por esta función):"} ${gEscape(JSON.stringify(st.graph))}</p>${(st.heap_nodes||[]).map(n=>`<div data-graph-memory-node="${gEscape(n.id)}" data-graph-memory-kind="${gEscape(n.kind)}"><strong>${gEscape(n.id)}</strong> ${gEscape(n.kind)} · ${n.borrowed?"prestado":"propio"}: <code>${gEscape(JSON.stringify(n.fields||n.items))}</code></div>`).join("")}<p data-graph-retired>Retiradas (sólo registro histórico): ${gEscape(JSON.stringify(st.retired_objects||[]))}</p></div>`;
+    if(representation)representation.innerHTML+=`<div data-graph-instruction-memory>${gL("<h4>Memoria C por instrucción</h4>", "<h4>C memory per instruction</h4>")}<p data-graph-heads>${frame.instruction_event?.origin === "caller" ? gL("Cabezas del caller C (retira incidentes tras el retorno):","C caller head pointers (incident edges are removed after the return):") : gL("Cabezas C (arcos conservados por esta función):","C head pointers (arcs preserved by this function):")} ${gEscape(JSON.stringify(st.graph))}</p>${(st.heap_nodes||[]).map(n=>`<div data-graph-memory-node="${gEscape(n.id)}" data-graph-memory-kind="${gEscape(n.kind)}"><strong>${gEscape(n.id)}</strong> ${gEscape(n.kind)} · ${n.borrowed?gL("prestado","borrowed"):gL("propio","owned")}: <code>${gEscape(JSON.stringify(n.fields||n.items))}</code></div>`).join("")}<p data-graph-retired>${gL("Retiradas (sólo registro histórico): ","Ended allocations (historical only): ")}${gEscape(JSON.stringify(st.retired_objects||[]))}</p></div>`;
     if(aux)aux.innerHTML+=`<div data-graph-variables>${(frame.variables||[]).map(v=>`<div data-graph-variable="${gEscape(v.name)}" data-graph-scope="${gEscape(v.scope)}">${gEscape(v.type)} ${gEscape(v.name)} (${gEscape(v.scope)}): ${gEscape(JSON.stringify(v.previous))} → ${gEscape(JSON.stringify(v.value))}</div>`).join("")}</div><div data-graph-frames>${(frame.call_stack||[]).map(f=>`<div data-graph-frame="${gEscape(f.frame_id)}">${gEscape(f.function)}: ${gEscape(f.scope_status)}</div>`).join("")}</div>`;
-    if(traversal)traversal.innerHTML+=`<p data-graph-return>${frame.instruction_event?.origin === "caller" ? "Retorno C registrado (identidades retiradas no utilizables):" : "Retorno al caller:"} ${gEscape(JSON.stringify(st.returned))}</p>`;
+    if(traversal)traversal.innerHTML+=frame.book_instruction_model ? gGraphReturnMarkup(frame) : `<p data-graph-return>${frame.instruction_event?.origin === "caller" ? gL("Retorno C registrado (identidades retiradas no utilizables):","Recorded C return (ended identities are unusable):") : gL("Retorno al caller:", "Return to caller:")} ${gEscape(JSON.stringify(st.returned))}</p>`;
   }else if(frame.memory_state && (frame.numeric_algorithm || frame.query_operation || frame.construction_operation)){
     const st=frame.memory_display || frame.memory_state;
-    if(representation)representation.innerHTML+=`<div data-graph-instruction-memory><h4>Memoria C por instrucción</h4><p data-graph-heads>${frame.construction_operation ? "Cabezas del caller propietario:" : "Grafo prestado:"} ${gEscape(JSON.stringify(st.graph))}</p>${(st.heap_nodes||[]).map(n=>`<div data-graph-memory-node="${gEscape(n.id)}" data-graph-memory-kind="${gEscape(n.kind)}"><strong>${gEscape(n.id)}</strong> ${gEscape(n.kind)} · ${n.borrowed?"prestado":"propio"}: <code>${gEscape(JSON.stringify(n.fields||n.items))}</code></div>`).join("")}<p data-graph-retired>Retiradas (sólo registro histórico): ${gEscape(JSON.stringify(st.retired_objects||[]))}</p></div>`;
+    if(representation)representation.innerHTML+=`<div data-graph-instruction-memory>${gL("<h4>Memoria C por instrucción</h4>", "<h4>C memory per instruction</h4>")}<p data-graph-heads>${frame.construction_operation ? gL("Cabezas del caller propietario:","Owner caller's head pointers:") : gL("Grafo prestado:","Borrowed graph:")} ${gEscape(JSON.stringify(st.graph))}</p>${(st.heap_nodes||[]).map(n=>`<div data-graph-memory-node="${gEscape(n.id)}" data-graph-memory-kind="${gEscape(n.kind)}"><strong>${gEscape(n.id)}</strong> ${gEscape(n.kind)} · ${n.borrowed?gL("prestado","borrowed"):gL("propio","owned")}: <code>${gEscape(JSON.stringify(n.fields||n.items))}</code></div>`).join("")}<p data-graph-retired>${gL("Retiradas (sólo registro histórico): ","Ended allocations (historical only): ")}${gEscape(JSON.stringify(st.retired_objects||[]))}</p></div>`;
     if(aux)aux.innerHTML+=`<div data-graph-variables>${(frame.variables||[]).map(v=>`<div data-graph-variable="${gEscape(v.name)}" data-graph-scope="${gEscape(v.scope)}">${gEscape(v.type)} ${gEscape(v.name)} (${gEscape(v.scope)}): ${gEscape(JSON.stringify(v.previous))} → ${gEscape(JSON.stringify(v.value))}</div>`).join("")}</div><div data-graph-frames>${(frame.call_stack||[]).map(f=>`<div data-graph-frame="${gEscape(f.frame_id)}">${gEscape(f.function)}: ${gEscape(f.scope_status)}</div>`).join("")}</div>`;
-    if(traversal)traversal.innerHTML+=`<p data-graph-return>Retorno al caller: ${gEscape(frame.query_operation ? JSON.stringify(st.returned) : frame.construction_operation ? JSON.stringify(st.returned) : st.returned)}</p>`;
+    if(traversal)traversal.innerHTML+=frame.book_instruction_model ? gGraphReturnMarkup(frame) : `<p data-graph-return>${gL("Retorno al caller:", "Return to caller:")} ${gEscape(frame.query_operation ? JSON.stringify(st.returned) : frame.construction_operation ? JSON.stringify(st.returned) : st.returned)}</p>`;
   }else if(frame.memory_state){
     const st=frame.memory_display || frame.memory_state;
-    if(representation)representation.innerHTML+=`<div data-bfs-memory><h4>Reservas y enlaces C (identidades simbólicas)</h4>${st.heap_nodes.map(n=>`<div data-bfs-node="${gEscape(n.id)}" data-bfs-kind="${gEscape(n.kind)}"><strong>${gEscape(n.id)}</strong> ${gEscape(JSON.stringify(n))}</div>`).join("")}<p>Retiradas: ${gEscape(JSON.stringify(st.freed_nodes))}</p></div>`;
+    if(representation)representation.innerHTML+=`<div data-bfs-memory>${gL("<h4>Reservas y enlaces C (identidades simbólicas)</h4>", "<h4>C allocations and links (symbolic identities)</h4>")}${st.heap_nodes.map(n=>`<div data-bfs-node="${gEscape(n.id)}" data-bfs-kind="${gEscape(n.kind)}"><strong>${gEscape(n.id)}</strong> ${gEscape(JSON.stringify(n))}</div>`).join("")}<p>${gL("Retiradas: ","Ended allocations: ")}${gEscape(JSON.stringify(st.freed_nodes))}</p></div>`;
     if(aux)aux.innerHTML+=`<p data-bfs-queue>${gEscape(JSON.stringify(st.queue))}</p><div data-bfs-variables>${frame.variables.map(v=>`<div data-bfs-variable="${gEscape(v.name)}" data-bfs-scope="${gEscape(v.scope)}">${gEscape(v.type)} ${gEscape(v.name)} (${gEscape(v.scope)}): ${gEscape(JSON.stringify(v.previous))} → ${gEscape(JSON.stringify(v.value))}</div>`).join("")}</div><div data-bfs-frames>${frame.call_stack.map(f=>`<div data-bfs-frame="${gEscape(f.frame_id)}">${gEscape(f.function)}: ${gEscape(f.scope_status)}</div>`).join("")}</div>`;
     if(st.head_storage && representation)representation.innerHTML+=`<p data-dfs-head-storage>${gEscape(JSON.stringify(st.head_storage))}</p>`;
-    if(traversal)traversal.innerHTML+=`<p data-bfs-output>Recorrido publicado: ${gEscape(JSON.stringify(st.result_nodes.map(n=>n.value)))}</p><p>Retorno al caller: ${gEscape(st.published)}</p>`;
+    if(traversal)traversal.innerHTML+=`<p data-bfs-output>${gL("Recorrido publicado: ", "Published traversal: ")}${gEscape(JSON.stringify(st.result_nodes.map(n=>n.value)))}</p><p>${gL("Retorno al caller:", "Return to caller:")} ${gEscape(st.published)}</p>`;
   }
-  if(invariant)invariant.innerHTML=`<strong>${gEscape(frame.invariant?.symbol||"")} ${gEscape(frame.invariant?.name||"")}</strong><br>${gEscape(frame.invariant?.evidence||"")}`;
+  if(invariant)invariant.innerHTML=`<strong>${gEscape(frame.invariant?.symbol||"")} ${window.GraphHashLocale?.detail(frame.invariant?.name||"") ?? gEscape(frame.invariant?.name||"")}</strong><br>${window.GraphHashLocale?.detail(frame.invariant?.evidence||"") ?? gEscape(frame.invariant?.evidence||"")}`;
   const live=gById('graph-live-memory');if(live)live.innerHTML=gGraphMemoryMarkup(frame);
   // Preserve the complete original diagnostics, but do not make raw JSON the lesson.
   for(const [panel,title,content] of [
-    [representation,'Representación y memoria técnica',gGraphMemoryMarkup(frame)],
-    [aux,'Auxiliares y ámbitos técnicos',`<p>${gEscape(({adjacency:'Lista de adyacencia',queue:frame.book_instruction_model?'Cola de índices (Trabajo.prev)':'Cola',stack:'Pila',recursive_stack:'Pila recursiva',linear_scan:'Búsqueda lineal',edge_passes:'Pasadas por arcos',union_find:'Conjuntos disjuntos',priority_queue:'Cola de prioridad',none:'Sin auxiliar'}[frame.auxiliary?.kind] || 'Auxiliar actual'))}: ${gEscape(gTeachingValue(frame.auxiliary?.items||[]))}</p>`]
+    [representation,gL('Representación y memoria técnica','Representation and technical memory'),gGraphMemoryMarkup(frame)],
+    [aux,gL('Auxiliares y ámbitos técnicos','Auxiliary structures and technical scopes'),`<p>${gEscape(gAuxiliaryLabel(frame))}: ${gEscape(gTeachingValue(frame.auxiliary?.items||[]))}</p>`]
   ])if(panel)panel.innerHTML=content+`<details><summary>${title}</summary>${panel.innerHTML}</details>`;
-  if(table)table.innerHTML=table.innerHTML.replace(/>undiscovered</g,'>No descubierto<').replace(/>frontier</g,'>Frontera<').replace(/>active</g,'>Activo<').replace(/>closed</g,'>Cerrado<');
+  if(table)table.innerHTML=table.innerHTML.replace(/>undiscovered</g,gL(">No descubierto<", ">Undiscovered<")).replace(/>frontier</g,gL(">Frontera<", ">Frontier<")).replace(/>active</g,gL(">Activo<", ">Active<")).replace(/>closed</g,gL(">Cerrado<", ">Closed<"));
 
 }
 
-function enhanceGraphCodeNavigation(activeLine=null){const code=gById("op-pseudocode"),list=gById("graph-function-list"),hide=gById("graph-hide-comments");if(!code||!list)return;const raw=String(code.dataset.rawCode||code.textContent||"");const rows=raw.replaceAll("\r\n","\n").split("\n"),functions=[];rows.forEach((row,index)=>{const match=row.match(/^\s*(?:static\s+)?(?:void|bool|int|double|size_t|Grafo|Lista\w*)\s*\**\s*([A-Za-z_]\w*)\s*\(/);if(match&&!['if','for','while','switch'].includes(match[1]))functions.push({name:match[1],line:index});});window.CCodeNavigation?.markComments(code, rows);const active=[...functions].reverse().find((item)=>Number.isInteger(activeLine)&&item.line<=activeLine)||functions[0];list.innerHTML=functions.length?functions.map((item)=>`<li><button type="button" class="${active?.line===item.line?'is-active':''}" data-line="${item.line}">${gEscape(item.name)}</button></li>`).join(""):'<li>Sin funciones detectadas</li>';list.querySelectorAll("button").forEach((button)=>button.addEventListener("click",()=>window.CCodeNavigation?.revealLine(code,code.querySelector(`.code-line[data-line="${button.dataset.line}"]`))));code.classList.toggle("hide-hier-comments",Boolean(hide?.checked));}
+function enhanceGraphCodeNavigation(activeLine=null){const code=gById("op-pseudocode"),list=gById("graph-function-list"),hide=gById("graph-hide-comments");if(!code||!list)return;const raw=String(code.dataset.rawCode||code.textContent||"");const rows=raw.replaceAll("\r\n","\n").split("\n"),functions=[];rows.forEach((row,index)=>{const match=row.match(/^\s*(?:static\s+)?(?:void|bool|int|double|size_t|Grafo|Lista\w*)\s*\**\s*([A-Za-z_]\w*)\s*\(/);if(match&&!['if','for','while','switch'].includes(match[1])&&!code.querySelector(`.code-line[data-line="${index}"]`)?.classList.contains('graph-code-excluded'))functions.push({name:match[1],line:index});});window.CCodeNavigation?.markComments(code, rows);const active=[...functions].reverse().find((item)=>Number.isInteger(activeLine)&&item.line<=activeLine)||functions[0];list.innerHTML=functions.length?functions.map((item)=>`<li><button type="button" class="${active?.line===item.line?'is-active':''}" data-line="${item.line}">${gEscape(item.name)}</button></li>`).join(""):gL('<li>Sin funciones detectadas</li>','<li>No functions detected</li>');list.querySelectorAll("button").forEach((button)=>button.addEventListener("click",()=>window.CCodeNavigation?.revealLine(code,code.querySelector(`.code-line[data-line="${button.dataset.line}"]`))));code.classList.toggle("hide-hier-comments",Boolean(hide?.checked));}
 
 function initGraphResponsiveWorkspace(){const workspace=document.querySelector(".graph-primary-workspace"),tabs=[...document.querySelectorAll("[data-graph-tab]")];if(!workspace||!tabs.length)return;let saved="visual";try{saved=sessionStorage.getItem("graph-active-tab")||"visual";}catch(_error){/* optional */}const activate=(name)=>{const value=name==="code"?"code":"visual";workspace.dataset.activeTab=value;tabs.forEach((tab)=>{const active=tab.dataset.graphTab===value;tab.classList.toggle("is-active",active);tab.setAttribute("aria-selected",String(active));});try{sessionStorage.setItem("graph-active-tab",value);}catch(_error){/* optional */}};tabs.forEach((tab)=>tab.addEventListener("click",()=>activate(tab.dataset.graphTab)));activate(saved);}
 
@@ -471,7 +515,7 @@ function buildGraphInputs(operation, container, prefix) {
     const label = document.createElement("label");
     const inputId = `${prefix}-${field.name}`;
 
-    label.textContent = field.label;
+    window.GraphHashLocale?.set(label, field.label);
     label.setAttribute("for", inputId);
 
     let input;
@@ -480,7 +524,7 @@ function buildGraphInputs(operation, container, prefix) {
       field.options.forEach((opt) => {
         const option = document.createElement("option");
         option.value = opt.value;
-        option.textContent = opt.label;
+        window.GraphHashLocale?.set(option, opt.label);
         input.appendChild(option);
       });
     } else {
@@ -772,8 +816,13 @@ function gGraphRoutes(positions, edges, nodeRadius=26) {
     return {edge,loop:false,point,control:[p0,c,p2],d:`M ${p0.x} ${p0.y} Q ${c.x} ${c.y} ${p2.x} ${p2.y}`};
   });
 }
+const gGraphWeightLabelCache=new Map();
 function gPlaceGraphWeightLabels(positions, edges, nodeRadius=26, routes=gGraphRoutes(positions,edges,nodeRadius)) {
+  const cacheKey=JSON.stringify([[...positions].map(([id,p])=>[id,p.x,p.y]),edges.map(e=>[e.source,e.target,e.weight]),nodeRadius]);
+  const cached=gGraphWeightLabelCache.get(cacheKey);
+  if(cached)return cached.map((label,i)=>({...label,edge:edges[i],box:{...label.box},midpoint:{...label.midpoint}}));
   const nodes=[...positions.values()],placed=[];
+  const dense=edges.length>60;
   const overlaps=(a,b)=>a.left<b.right && a.right>b.left && a.top<b.bottom && a.bottom>b.top;
   const inside=(p,b)=>p.x>b.left&&p.x<b.right&&p.y>b.top&&p.y<b.bottom;
   const nodeBoxes=nodes.map(n=>({left:n.x-nodeRadius-8,right:n.x+nodeRadius+8,top:n.y-nodeRadius-8,bottom:n.y+nodeRadius+8}));
@@ -787,7 +836,7 @@ function gPlaceGraphWeightLabels(positions, edges, nodeRadius=26, routes=gGraphR
         const box={left:x-width/2,right:x+width/2,top:y-height/2,bottom:y+height/2};
         const conflicts=nodeBoxes.filter(b=>overlaps(box,b)).length+placed.filter(p=>overlaps(box,p.box)).length;
         let crossings=0;
-        routes.forEach((other,j)=>{if(!other||j===index)return;for(let k=1;k<30;k++)if(inside(other.point(k/30),box)){crossings++;break;}});
+        if(!dense)routes.forEach((other,j)=>{if(!other||j===index)return;for(let k=1;k<30;k++)if(inside(other.point(k/30),box)){crossings++;break;}});
         const score=conflicts*100000+crossings*600+Math.abs(offset)*2+Math.abs(t-.5)*30;
         if(!best||score<best.score)best={edge,x,y:y+5,box,midpoint:anchor,shifted:Math.abs(offset)>12,score};
       }
@@ -803,19 +852,22 @@ function gPlaceGraphWeightLabels(positions, edges, nodeRadius=26, routes=gGraphR
     }
     placed.push(best);
   });
+  if(gGraphWeightLabelCache.size>=16)gGraphWeightLabelCache.delete(gGraphWeightLabelCache.keys().next().value);
+  gGraphWeightLabelCache.set(cacheKey,placed.map(({edge,...label})=>({...label,box:{...label.box},midpoint:{...label.midpoint}})));
   return placed;
 }
 
-function renderGraphSvg(state, simulation, traceDebug) {
+function renderGraphSvg(state, simulation, traceDebug, geometryReplay = false) {
   const nodes = Array.isArray(state.nodes) ? state.nodes : [];
   const edges = Array.isArray(state.edges) ? state.edges : [];
 
   if (!nodes.length) {
-    return "<p class=\"viz-empty\">Grafo vacío. Crea vértices para iniciar.</p>";
+    gAdaptiveGraphPositions([], [], {replay: geometryReplay || Boolean(traceDebug)});
+    return `<p class="viz-empty">${window.GraphHashLocale?.choose("Grafo vacío. Crea vértices para iniciar.", "Empty graph. Add vertices to get started.") || "Grafo vacío. Crea vértices para iniciar."}</p>`;
   }
 
   const nodeRadius = 26;
-  const positions = gAdaptiveGraphPositions(nodes, edges);
+  const positions = gAdaptiveGraphPositions(nodes, edges, {replay: geometryReplay || Boolean(traceDebug)});
   const routes=gGraphRoutes(positions,edges,nodeRadius);
   const weightLabels=gPlaceGraphWeightLabels(positions,edges,nodeRadius,routes);
   const geometry=[...[...positions.values()].flatMap(p=>[{x:p.x-nodeRadius-20,y:p.y-nodeRadius-24},{x:p.x+nodeRadius+20,y:p.y+nodeRadius+20}]),...routes.filter(Boolean).flatMap(r=>r.control),...weightLabels.flatMap(p=>[{x:p.box.left,y:p.box.top},{x:p.box.right,y:p.box.bottom}])];
@@ -823,7 +875,8 @@ function renderGraphSvg(state, simulation, traceDebug) {
   const width=Math.max(...geometry.map(p=>p.x))-left+16,height=Math.max(...geometry.map(p=>p.y))-top+16;
   const opName = state.last_operation && state.last_operation.name ? state.last_operation.name : "";
   const useSimulation = simulation && simulation.sourceOperation === opName;
-  const highlights = traceDebug
+  const publishedMst = traceDebug?.stage === "api_publication" && ["run_prim", "run_kruskal"].includes(opName);
+  const highlights = publishedMst ? getDefaultHighlights(state) : traceDebug
     ? getTraceDebugHighlights(traceDebug)
     : useSimulation
       ? getSimulationHighlights(simulation)
@@ -894,7 +947,7 @@ function formatShortestPathResult(state, result, label) {
   const edges = Array.isArray(result.path_arcs) ? result.path_arcs.map(([source,target,weight])=>({source:String(source),target:String(target),weight})) : (state.c_arcs || state.edges || []);
 
   if (!path.length || result.reachable === false) {
-    return `<p><strong>${label}:</strong> No existe ruta entre inicio y destino.</p>`;
+    return `<p><strong>${label}:</strong> ${gL("No existe ruta entre inicio y destino.", "No path exists between source and destination.")}</p>`;
   }
 
   let html = `<p><strong>${label}:</strong> ${gEscape(path.join(" → "))}</p>`;
@@ -903,13 +956,13 @@ function formatShortestPathResult(state, result, label) {
     const from = path[index];
     const to = path[index + 1];
     const weight = findEdgeWeight(edges, from, to, true);
-    html += `<p>${gEscape(from)} - ${gEscape(to)} (peso ${gEscape(weight)})</p>`;
+    html += `<p>${gEscape(from)} - ${gEscape(to)} ${gL("(peso ", "(weight ")}${gEscape(weight)})</p>`;
   }
   html += "</div>";
 
   const totalWeight = result.distance_to_destination;
-  const totalText = totalWeight === null || totalWeight === undefined ? "No disponible" : totalWeight;
-  html += `<p><strong>Peso total:</strong> ${gEscape(totalText)}</p>`;
+  const totalText = totalWeight === null || totalWeight === undefined ? gL("No disponible", "Unavailable") : totalWeight;
+  html += `<p><strong>${gL("Peso total:", "Total weight:")}</strong> ${gEscape(totalText)}</p>`;
   return html;
 }
 
@@ -918,7 +971,7 @@ function formatGraphResult(state) {
   if(record?.source_contract==='graph-book/v1'){
     const status=gBookStatusMarkup(record);
     if(record.c_status !== null && record.c_status !== undefined && record.c_status !== 0)return status+`<p>${gEscape(record.message || 'La función no produjo un resultado válido.')}</p>`;
-    if(state.last_operation?.name==='edge_weight')return status+(record.c_return===1?`<p><strong>Costo escrito:</strong> ${gEscape(record.output)}</p>`:'<p>No existe el arco: retorno 0, salida no escrita. No se interpreta como costo cero.</p>');
+    if(state.last_operation?.name==='edge_weight')return status+(record.c_return===1?`<p><strong>${gL("Costo escrito:", "Written weight:")}</strong> ${gEscape(record.output)}</p>`:`<p>${gL("No existe el arco: retorno 0, salida no escrita. No se interpreta como costo cero.","No such arc: returns 0 and leaves the output unwritten. This does not mean a zero weight.")}</p>`);
     return status+formatGraphResultBody(state);
   }
   return formatGraphResultBody(state);
@@ -927,34 +980,38 @@ function formatGraphResultBody(state) {
   const operationName = state.last_operation && state.last_operation.name ? state.last_operation.name : "";
   const result = state.last_result ? state.last_result.result : null;
 
-  if(operationName === "list_edges" && Array.isArray(result))return `<p><strong>Arcos prestados, en orden C:</strong></p><ul>${result.map(a=>`<li>${gEscape(a[0])} → ${gEscape(a[1])} (costo ${gEscape(a[2])})</li>`).join("") || "<li>Lista vacía</li>"}</ul>`;
+  if(operationName === "list_edges" && Array.isArray(result))return `<p><strong>${gL("Arcos prestados, en orden C:", "Borrowed arcs, in C order:")}</strong></p><ul>${result.map(a=>`<li>${gEscape(a[0])} → ${gEscape(a[1])} ${gL("(costo ", "(weight ")}${gEscape(a[2])})</li>`).join("") || gL("<li>Lista vacía</li>", "<li>Empty list</li>")}</ul>`;
   if (operationName === "run_dijkstra" && result && typeof result === "object") {
-    return formatShortestPathResult(state, result, "Ruta mínima (Dijkstra)");
+    return formatShortestPathResult(state, result, gL("Ruta mínima (Dijkstra)", "Shortest path (Dijkstra)"));
   }
 
   if (operationName === "run_bellman_ford" && result && typeof result === "object") {
     if (result.has_negative_cycle) {
-      return "<p><strong>Bellman-Ford:</strong> Se detectó ciclo negativo. No se garantiza ruta mínima.</p>";
+      return gL("<p><strong>Bellman-Ford:</strong> Se detectó ciclo negativo. No se garantiza ruta mínima.</p>", "<p><strong>Bellman-Ford:</strong> A negative cycle was detected. A shortest path is not guaranteed.</p>");
     }
-    return formatShortestPathResult(state, result, "Ruta mínima (Bellman-Ford)");
+    return formatShortestPathResult(state, result, gL("Ruta mínima (Bellman-Ford)", "Shortest path (Bellman-Ford)"));
   }
 
   if ((operationName === "run_bfs" || operationName === "run_dfs") && Array.isArray(result)) {
-    return `<p><strong>Recorrido:</strong> ${gEscape(result.join(" -> "))}</p>`;
+    return `<p><strong>${gL("Recorrido:", "Traversal:")}</strong> ${gEscape(result.join(" -> "))}</p>`;
   }
 
   if ((operationName === "run_prim" || operationName === "run_kruskal") && result && Array.isArray(result.mst_edges)) {
-    const mstLabel = operationName === "run_prim" ? "MST por Prim" : "MST por Kruskal";
+    const isPrim = operationName === "run_prim";
+    const mstLabel = isPrim ? gL("MST por Prim", "MST by Prim") : gL("MST por Kruskal", "MST by Kruskal");
+    const useSelectionOrder = isPrim && Array.isArray(result.mst_selection_edges);
+    const edges = useSelectionOrder ? result.mst_selection_edges : result.mst_edges;
     let html = `<p><strong>${mstLabel}:</strong></p>`;
+    if (useSelectionOrder) html += gL("<p>Aristas en orden de selección.</p>", "<p>Edges in selection order.</p>");
     html += "<div class=\"viz-path-steps\">";
-    result.mst_edges.forEach((edge) => {
+    edges.forEach((edge) => {
       if (!Array.isArray(edge) || edge.length < 3) {
         return;
       }
-      html += `<p>${gEscape(edge[0])} - ${gEscape(edge[1])} (peso ${gEscape(edge[2])})</p>`;
+      html += `<p>${gEscape(edge[0])} - ${gEscape(edge[1])} ${gL("(peso ", "(weight ")}${gEscape(edge[2])})</p>`;
     });
     html += "</div>";
-    html += `<p><strong>Peso total:</strong> ${gEscape(result.total_weight)}</p>`;
+    html += `<p><strong>${gL("Peso total:", "Total weight:")}</strong> ${gEscape(result.total_weight)}</p>`;
     return html;
   }
 
@@ -963,24 +1020,33 @@ function formatGraphResultBody(state) {
     const edgesCount = result.edges_count ?? "-";
     const seed = result.seed ?? "-";
     return (
-      "<p><strong>Resultado:</strong> Grafo aleatorio generado correctamente.</p>" +
+      `<p>${gL("<strong>Resultado:</strong> Grafo aleatorio generado correctamente.", "<strong>Result:</strong> Random graph generated successfully.")}</p>` +
       "<div class=\"viz-path-steps\">" +
-      `<p>Vértices creados: ${gEscape(verticesCount)}</p>` +
-      `<p>Aristas generadas: ${gEscape(edgesCount)}</p>` +
-      `<p>Semilla usada: ${gEscape(seed)}</p>` +
+      `<p>${gL("Vértices creados:", "Vertices created:")} ${gEscape(verticesCount)}</p>` +
+      `<p>${gL("Aristas generadas:", "Edges generated:")} ${gEscape(edgesCount)}</p>` +
+      `<p>${gL("Semilla usada:", "Seed used:")} ${gEscape(seed)}</p>` +
       "</div>"
     );
   }
 
-  if(result === null || result === undefined)return '<p>Sin lista o valor adicional de resultado.</p>';
-  return `<p><strong>Resultado:</strong> ${gEscape(gTeachingValue(result))}</p>`;
+  if(result === null || result === undefined)return gL("<p>Sin lista o valor adicional de resultado.</p>", "<p>No additional result list or value.</p>");
+  return `<p>${gL("<strong>Resultado:</strong>", "<strong>Result:</strong>")} ${gEscape(gTeachingValue(result))}</p>`;
 }
 
 function gGraphPresentedResult(state, context = {}) {
-  if(context.idle)return '<p>Sin ejecución actual. Prepara una operación.</p>';
+  if(context.idle)return gL("<p>Sin ejecución actual. Prepara una operación.</p>", "<p>No current execution. Prepare an operation.</p>");
   const recorded=state?.last_operation?.name;
-  if(context.pending || (context.operation && recorded !== context.operation)) return '<p><strong>Resultado actual:</strong> pendiente de completar la operación.</p>';
+  if(context.pending || (context.operation && recorded !== context.operation)) return gL("<p><strong>Resultado actual:</strong> pendiente de completar la operación.</p>", "<p><strong>Current result:</strong> pending operation completion.</p>");
   return state?.last_result?.result !== undefined ? formatGraphResult(state) : '';
+}
+function gGraphResultPanel(container) {
+  return container?.parentElement?.querySelector?.("#graph-current-result") || container?.querySelector?.(".graph-current-result");
+}
+function paintGraphCurrentResult(panel, state, presentation) {
+  if (!panel) return;
+  const paint = () => { panel.innerHTML = gGraphPresentedResult(state, presentation); };
+  paint();
+  window.GraphHashLocale?.onRefresh(panel, paint);
 }
 function gMaintainGraphImageViewport(container, previous={left:0,top:0}) {
   if(window.ClassroomView) return; // Shared manual zoom owns image geometry in v1.
@@ -999,7 +1065,7 @@ function gMaintainGraphImageViewport(container, previous={left:0,top:0}) {
     svg.style.minWidth=`${box.width}px`;svg.style.minHeight=`${box.height}px`;
     svg.style.maxHeight='none';svg.style.maxWidth='none';
     stage.setAttribute('tabindex','0');
-    stage.setAttribute('aria-label','Imagen ampliada. Desplaza esta área para ver todos los nodos y pesos; el código permanece fijo.');
+    stage.setAttribute("aria-label", gL("Imagen ampliada. Desplaza esta área para ver todos los nodos y pesos; el código permanece fijo.", "Zoomed view. Scroll this area to see all nodes and weights; the code stays fixed."));
     stage.scrollLeft=previous.left;stage.scrollTop=previous.top;
   }
 }
@@ -1009,28 +1075,43 @@ function renderGraphState(state, container, simulation, traceDebug, presentation
     return;
   }
 
-  if(state.suspended){container.innerHTML=`<div role="status"><h4>Historial suspendido — no es un grafo vacío</h4><p>${gEscape(state.suspension_reason || "Este historial pertenece a otra versión del C.")}</p><p>Exporta el historial original o confirma Restablecer grafo para empezar con el libro.</p></div>`;return;}
+  container.setAttribute("aria-label", gL("Estado visual de Grafo", "Graph visual state"));
+  if(state.suspended){const panel=gGraphResultPanel(container);if(panel)paintGraphCurrentResult(panel,null,{});container.innerHTML=`<div role="status"><h4>${gL("Historial suspendido — no es un grafo vacío","History suspended: this is not an empty graph")}</h4><p>${window.GraphHashLocale?.detail(state.suspension_reason || "Este historial pertenece a otra versión del C.") ?? gEscape(state.suspension_reason || "Este historial pertenece a otra versión del C.")}</p><p>${gL("Exporta el historial original o confirma Restablecer grafo para empezar con el libro.","Export the original history or confirm Reset graph to start with the book version.")}</p></div>`;return;}
   const oldStage=container.querySelector(".viz-stage");
   const imageViewport={left:oldStage?.scrollLeft||0,top:oldStage?.scrollTop||0};
   const metadata = state.metadata || {};
-  const graphType = state.directed ? "Dirigido" : "No dirigido";
-  const weighted = state.weighted ? "Sí" : "No";
+  const metadataText = () => {
+    const graphType = state.directed ? gL("Dirigido", "Directed") : gL("No dirigido", "Undirected");
+    const weighted = state.weighted ? gL("Sí", "Yes") : gL("No", "No");
+    return `<strong>${gL("Grafo", "Graph")}</strong> | ${gL("Tipo:", "Type:")} ${graphType} | ${gL("Ponderado:", "Weighted:")} ${weighted} | ${gL("Vértices:", "Vertices:")} ${metadata.vertices_count ?? 0} | ${gL("Aristas:", "Edges:")} ${metadata.edges_count ?? 0}`;
+  };
+  const panHint = () => gL("Imagen ampliada: desplázala dentro del panel.", "Zoomed view: scroll inside the panel.");
 
   let html = "";
   html += "<div class=\"viz-canvas\">";
-  html += `<div class=\"viz-meta\"><strong>Grafo</strong> | Tipo: ${graphType} | Ponderado: ${weighted} | Vértices: ${metadata.vertices_count ?? 0} | Aristas: ${metadata.edges_count ?? 0}<span class="graph-image-pan-note" hidden> · Imagen ampliada: desplázala dentro del panel.</span></div>`;
-  html += `<div class=\"viz-stage\"><div class="viz-stage-center">${renderGraphSvg(state.asymmetric_pairs?.length ? {...state,directed:true,edges:state.c_arcs||state.edges} : state, simulation, traceDebug)}</div></div>`;
+  html += `<div class="viz-meta"><span class="graph-summary-stats">${metadataText()}</span><span class="graph-image-pan-note" hidden> · ${panHint()}</span></div>`;
+  html += `<div class=\"viz-stage\"><div class="viz-stage-center">${renderGraphSvg(state.asymmetric_pairs?.length ? {...state,directed:true,edges:state.c_arcs||state.edges} : state, simulation, traceDebug, presentation.geometryReplay)}</div></div>`;
 
 
 
   if(state.asymmetric_pairs?.length)html += '<p class="graph-policy">La política solicita un grafo no dirigido, pero existen arcos sin inversa del mismo peso. Se muestran los arcos reales; no se inventa simetría.</p>';
-  html += `<div class="viz-traversals graph-current-result">${gGraphPresentedResult(state, presentation)}</div>`;
+  if (!container.parentElement?.querySelector?.("#graph-current-result")) {
+    html += `<div class="viz-traversals graph-current-result"></div>`;
+  }
   if (traceDebug && traceDebug.note) {
-    html += `<details class="viz-sim-note"><summary>Explicación de este paso</summary><p>${gEscape(String(traceDebug.note))}</p></details>`;
+    html += `<details class="viz-sim-note">${gL("<summary>Explicación de este paso</summary>", "<summary>Explanation for this step</summary>")}<p>${gEscape(String(traceDebug.note))}</p></details>`;
   }
 
   html += "</div>";
   container.innerHTML = html;
+  window.GraphHashLocale?.onRefresh(container, () => {
+    container.setAttribute("aria-label", gL("Estado visual de Grafo", "Graph visual state"));
+    const stats = container.querySelector(".graph-summary-stats");
+    if (stats) stats.innerHTML = metadataText();
+    const hint = container.querySelector(".graph-image-pan-note");
+    if (hint) hint.textContent = ` · ${panHint()}`;
+  });
+  paintGraphCurrentResult(gGraphResultPanel(container), state, presentation);
   gMaintainGraphImageViewport(container,imageViewport);
 }
 
@@ -1055,7 +1136,7 @@ function showGraphMessage(message, success) {
   if (!box) {
     return;
   }
-  box.textContent = message || "";
+  window.GraphHashLocale?.set(box, message, true);
   box.className = success ? "message ok" : "message error";
 }
 
@@ -1077,8 +1158,15 @@ function updateGraphDidacticPanel(model, operationName) {
   const selectedLabel = selectedMeta ? selectedMeta.label : selectedOp;
 
   renderGraphDidacticCode(recordBox, didactic.record || "Estructura no documentada.", codeTitle);
-  pseudoTitle.textContent = selectedLabel ? `${codeTitle}: ${selectedLabel}` : codeTitle;
+  const paintTitle = () => {
+    const translate = window.GraphHashLocale?.tr || ((value) => value);
+    pseudoTitle.removeAttribute("lang");
+    pseudoTitle.textContent = selectedLabel ? `${translate(codeTitle)}: ${translate(selectedLabel)}` : translate(codeTitle);
+  };
+  paintTitle();
+  pseudoTitle.onVisualStructLocaleChange = paintTitle;
   renderGraphDidacticCode(pseudoBox, opMap[selectedOp] || fallback, codeTitle);
+  gApplyGraphCodeScope(model, selectedOp);
   gFocusBookFunction(model, selectedOp);
 }
 
@@ -1125,10 +1213,11 @@ function renderGraphHistory(history, container, didactic, mainCode) {
   if (!container) {
     return;
   }
+  window.GraphHashLocale?.onRefresh(container, () => renderGraphHistory(history, container, didactic, mainCode));
   container.dataset.rawCode = "";
   if(window.GRAPH_VIEW_MODEL?.main_unavailable_reason){container.textContent=window.GRAPH_VIEW_MODEL.main_unavailable_reason;return;}
   if (!history.length && typeof mainCode !== "string") {
-    container.innerHTML = "<li class=\"didactic-history-item empty\">Sin acciones ejecutadas.</li>";
+    container.innerHTML = gL("<li class=\"didactic-history-item empty\">Sin acciones ejecutadas.</li>", "<li class=\"didactic-history-item empty\">No actions executed.</li>");
     return;
   }
   const codeTitle = didactic && didactic.code_title ? String(didactic.code_title) : "";
@@ -1138,7 +1227,7 @@ function renderGraphHistory(history, container, didactic, mainCode) {
     const codeHtml = buildGraphHighlightedCodeHtml(code, codeTitle);
     container.innerHTML = (
       "<li class=\"didactic-history-item history-main-wrap\">" +
-      "<div class=\"didactic-history-head\">Programa principal (main)</div>" +
+      gL("<div class=\"didactic-history-head\">Programa principal (main)</div>", "<div class=\"didactic-history-head\">Main program (main)</div>") +
       `<pre class="didactic-code didactic-history-main">${codeHtml}</pre>` +
       "</li>"
     );
@@ -1148,16 +1237,16 @@ function renderGraphHistory(history, container, didactic, mainCode) {
     if (typeof item === "string") {
       return (
         "<li class=\"didactic-history-item\">" +
-        `<div class="didactic-history-head">Paso ${index + 1}: Historial</div>` +
-        `<div class="didactic-history-line"><span class="k">Salida:</span> ${gEscape(item)}</div>` +
+        `<div class="didactic-history-head">${gL("Paso ", "Step ")}${index + 1}: ${gL("Historial", "History")}</div>` +
+        `<div class="didactic-history-line"><span class="k">${gL("Salida:", "Output:")}</span> ${gEscape(item)}</div>` +
         "</li>"
       );
     }
     return (
       "<li class=\"didactic-history-item\">" +
-      `<div class="didactic-history-head">Paso ${index + 1}: ${gEscape(item.subroutine || "Operación")}</div>` +
-      `<div class="didactic-history-line"><span class="k">Entrada:</span> ${gEscape(item.payload || "-")}</div>` +
-      `<div class="didactic-history-line"><span class="k">Salida:</span> ${gEscape(item.result || "-")}</div>` +
+      `<div class="didactic-history-head">${gL("Paso ", "Step ")}${index + 1}: ${gEscape(item.subroutine || gL("Operación", "Operation"))}</div>` +
+      `<div class="didactic-history-line"><span class="k">${gL("Entrada:", "Input:")}</span> ${gEscape(item.payload || "-")}</div>` +
+      `<div class="didactic-history-line"><span class="k">${gL("Salida:", "Output:")}</span> ${gEscape(item.result || "-")}</div>` +
       "</li>"
     );
   }).join("");
@@ -1168,7 +1257,7 @@ function clearGraphMessage() {
   if (!box) {
     return;
   }
-  box.textContent = "";
+  window.GraphHashLocale?.set(box, "");
   box.className = "message";
 }
 
@@ -1177,7 +1266,7 @@ function showSimulationStatus(message) {
   if (!box) {
     return;
   }
-  box.textContent = message || "";
+  window.GraphHashLocale?.set(box, message, true);
 }
 
 function classifyGraphStepKind(stepMeta) {
@@ -1246,7 +1335,8 @@ function describeSimulationStep(simulation) {
 }
 
 function graphCapacityError(controls, operationName, payload) {
-  const limit = Number(controls.dataset.vertexLimit || 15);
+  const limit = Number(controls.dataset.vertexLimit);
+  if (!Number.isInteger(limit) || limit <= 0) return "";
   const nodes = window.GRAPH_VIEW_MODEL?.visual_state?.nodes || [];
   const ids = new Set(nodes.map(node => String(Number(node.id))));
   const message = `El límite educativo es de ${limit} vértices. No se modificó el grafo ni el historial.`;
@@ -1344,6 +1434,18 @@ function initGraphPage(model) {
   let playbackSpeed = 1;
   let playbackSpeedSetting = 0;
   let currentPedagogyFrame=null;
+  let normalResult=null;
+  function renderNormalResultGuidance() {
+    if (!normalResult) return;
+    const summary=gById('graph-pedagogy-summary');if(summary)summary.innerHTML=gBookNoTraceMarkup(normalResult);
+    if(stepMetadata)stepMetadata.textContent=gL("Resultado normal sin traza · llamada C terminada · no hay pasos guardados", "Normal result without a trace · C call complete · no saved steps");
+    if(simStatus && normalResult.reason) simStatus.textContent=window.GraphHashLocale?.tr(normalResult.reason) ?? normalResult.reason;
+  }
+  document.addEventListener("visualstruct:locale-change", () => {
+    document.getElementById("op-pseudocode-title")?.onVisualStructLocaleChange?.();
+    if (currentPedagogyFrame) renderGraphPedagogy(currentPedagogyFrame, learningLevel?.value || "intermediate");
+    else renderNormalResultGuidance();
+  });
   let comparisonResult=null;let hintLevel=0;
   const conceptualProgress={attempts:0,correct:0};
   const presentationKey=`graph-presentation:${activePhase}`;
@@ -1474,8 +1576,8 @@ function initGraphPage(model) {
 
   let selectedOperation = operationList[0] || null;
   let selectedAlgorithm = algorithmList.find((op) => op.name === defaultAlgorithm) || algorithmList[0] || null;
-  const savedPresentation=readGraphPresentation();if(learningLevel)learningLevel.value=["basic","intermediate","advanced"].includes(savedPresentation.level)?savedPresentation.level:"intermediate";(model.guided_examples||[]).forEach((example)=>{const option=document.createElement("option");option.value=example.id;option.textContent=example.label;guidedExample?.appendChild(option);});
-  initGraphResponsiveWorkspace();initGraphClassroom();hideComments?.addEventListener("change",()=>enhanceGraphCodeNavigation(null));learningLevel?.addEventListener("change",()=>{renderGraphPedagogy(currentPedagogyFrame,learningLevel.value);writeGraphPresentation();});guidedExample?.addEventListener("change",()=>{const example=(model.guided_examples||[]).find((item)=>item.id===guidedExample.value);if(exampleLesson)exampleLesson.textContent=example?example.lesson:"El ejemplo se construye mediante operaciones públicas y no cambia al reproducir.";});
+  const savedPresentation=readGraphPresentation();if(learningLevel)learningLevel.value=["basic","intermediate","advanced"].includes(savedPresentation.level)?savedPresentation.level:"intermediate";(model.guided_examples||[]).forEach((example)=>{const option=document.createElement("option");option.value=example.id;window.GraphHashLocale?.set(option, example.label);guidedExample?.appendChild(option);});
+  initGraphResponsiveWorkspace();initGraphClassroom();hideComments?.addEventListener("change",()=>enhanceGraphCodeNavigation(null));learningLevel?.addEventListener("change",()=>{renderGraphPedagogy(currentPedagogyFrame,learningLevel.value);writeGraphPresentation();});guidedExample?.addEventListener("change",()=>{const example=(model.guided_examples||[]).find((item)=>item.id===guidedExample.value);if(exampleLesson)window.GraphHashLocale?.set(exampleLesson, example?example.lesson:"El ejemplo se construye mediante operaciones públicas y no cambia al reproducir.", true);});
   let activeRunMode = phaseRunMode === "algorithm" ? "algorithm" : "operation";
 
   function resolveDidacticNote(operationName, mode) {
@@ -1496,20 +1598,20 @@ function initGraphPage(model) {
     if (!didacticNote) {
       return;
     }
-    didacticNote.textContent = resolveDidacticNote(operationName, mode);
+    window.GraphHashLocale?.set(didacticNote, resolveDidacticNote(operationName, mode), true);
   }
 
   operationList.forEach((item) => {
     const option = document.createElement("option");
     option.value = item.name;
-    option.textContent = item.label;
+    window.GraphHashLocale?.set(option, item.label);
     operationSelect.appendChild(option);
   });
 
   algorithmList.forEach((item) => {
     const option = document.createElement("option");
     option.value = item.name;
-    option.textContent = item.label;
+    window.GraphHashLocale?.set(option, item.label);
     algorithmSelect.appendChild(option);
   });
 
@@ -1544,7 +1646,14 @@ function initGraphPage(model) {
   renderGraphHistory(pageState.actionHistory, historyBox, model.didactic, model.main_c);
   renderGraphState(pageState.graphState, visualState, pageState.simulation, null, {operation:getTargetSelection()?.operation?.name});
   const capacityPolicy = gById("graph-capacity-policy");
-  if (capacityPolicy && pageState.graphState.nodes.length > Number(controls.dataset.vertexLimit)) capacityPolicy.textContent = "Sesión anterior: se conservan todos los vértices. Elimina vértices o limpia para volver al límite de 15; las inserciones y algoritmos están bloqueados mientras lo supere.";
+  function paintCapacityPolicy() {
+    const limit = Number(controls.dataset.vertexLimit);
+    if (!capacityPolicy || !Number.isInteger(limit) || limit <= 0) return;
+    window.GraphHashLocale?.set(capacityPolicy, pageState.graphState.nodes.length > limit
+      ? `Sesión anterior: se conservan todos los vértices. Elimina vértices o limpia para volver al límite de ${limit}; las inserciones y algoritmos están bloqueados mientras lo supere.`
+      : `Límite educativo: ${limit} vértices. No se truncan grafos ni se cambia el C descargable.`);
+  }
+  paintCapacityPolicy();
 
   if (modeSelect) {
     modeSelect.value = pageState.graphState && pageState.graphState.directed ? "true" : "false";
@@ -1557,34 +1666,61 @@ function initGraphPage(model) {
       renderState: (stateSnapshot, stepMeta) => {
         pageState.graphState = stateSnapshot;
         pageState.simulation = null;
-        renderGraphState(stateSnapshot, visualState, null, stepMeta ? stepMeta.debug : null, {pending:true});
+        renderGraphState(stateSnapshot, visualState, null, stepMeta ? stepMeta.debug : null, {pending:true,geometryReplay:true});
         if(stepMeta?.pedagogy){currentPedagogyFrame=stepMeta.pedagogy;renderGraphPedagogy(currentPedagogyFrame,learningLevel?.value||"intermediate");}
         updateGraphStepKind(stepMeta || null);
       },
       onCursorChange: (event) => {
         const cursor = event && Number.isInteger(event.cursor) ? event.cursor : -1;
+        gApplyGraphCodeScope(model,event?.trace?.operation_name || getTargetSelection()?.operation?.name);
         pageState.traceCursor = cursor;
         if(event?.trace?.book_instruction_model && pageState.bookFinalMessage){const done=cursor===event.trace.steps.length-1;showGraphMessage(done?pageState.bookFinalMessage.text:"Operación preparada: resultado pendiente hasta completar las llamadas C.",done?pageState.bookFinalMessage.success:true);}
         if(cursor<0 && event?.trace?.book_instruction_model){currentPedagogyFrame=event.trace.steps[0]?.pedagogy?.initial_frame || null;if(currentPedagogyFrame)renderGraphPedagogy(currentPedagogyFrame,learningLevel?.value||"intermediate");gFocusBookFunction(model,event.trace.operation_name);}
         if((event?.trace?.bfs_instruction_model || event?.trace?.dfs_instruction_model) && pageState.bfsFinalMessage)showGraphMessage(cursor===event.trace.steps.length-1?pageState.bfsFinalMessage:`${event?.trace?.dfs_instruction_model ? "DFS" : "BFS"} preparado: resultado pendiente hasta completar la traza.`,true);
         if(event?.trace?.numeric_instruction_model && pageState.numericFinalMessage){const done=cursor===event.trace.steps.length-1;showGraphMessage(done?pageState.numericFinalMessage.text:"Algoritmo preparado: resultado pendiente hasta completar la traza.",done?pageState.numericFinalMessage.success:true);}
         if((event?.trace?.vertex_instruction_model || event?.trace?.neighbor_instruction_model || event?.trace?.construction_instruction_model) && pageState.vertexFinalMessage){const done=cursor===event.trace.steps.length-1;showGraphMessage(done?pageState.vertexFinalMessage.text:"Operación preparada: resultado pendiente hasta completar la traza.",done?pageState.vertexFinalMessage.success:true);}
-        if(cursor<0 && (event?.trace?.vertex_instruction_model || event?.trace?.neighbor_instruction_model || event?.trace?.construction_instruction_model)){const first=event.trace.steps[0];currentPedagogyFrame=first.pedagogy.initial_frame;renderGraphPedagogy(currentPedagogyFrame,learningLevel?.value||"intermediate");renderGraphState(first.state_snapshot,visualState,null,null);}
+        if(cursor<0 && (event?.trace?.vertex_instruction_model || event?.trace?.neighbor_instruction_model || event?.trace?.construction_instruction_model)){const first=event.trace.steps[0];currentPedagogyFrame=first.pedagogy.initial_frame;renderGraphPedagogy(currentPedagogyFrame,learningLevel?.value||"intermediate");renderGraphState(first.state_snapshot,visualState,null,null,{geometryReplay:true});}
         if(cursor<0 && event?.trace?.numeric_instruction_model && event.trace.execution_started){const first=event.trace.steps[0];currentPedagogyFrame=first.pedagogy.initial_frame;renderGraphPedagogy(currentPedagogyFrame,learningLevel?.value||"intermediate");renderGraphState(first.state_snapshot,visualState,null,{graph_memory:currentPedagogyFrame.memory_state,graph_progress:{mode:"path",nodes:[],edges:[]}});}
         if(cursor<0 && (event?.trace?.bfs_instruction_model || event?.trace?.dfs_instruction_model)){const first=event.trace.steps[0];currentPedagogyFrame=first.pedagogy.initial_frame;renderGraphPedagogy(currentPedagogyFrame,learningLevel?.value||"intermediate");renderGraphState(first.state_snapshot,visualState,null,{bfs_memory:currentPedagogyFrame.memory_state,graph_progress:{mode:"traversal",nodes:[],edges:[]}});}
         pageState.traceTotalSteps = event && event.trace && Array.isArray(event.trace.steps)
           ? event.trace.steps.length
           : 0;
-        const resultPanel=visualState.querySelector('.graph-current-result');
-        if(resultPanel)resultPanel.innerHTML=gGraphPresentedResult(event?.step?.state_after || pageState.graphState,{operation:event?.trace?.operation_name || getTargetSelection()?.operation?.name,pending:pageState.traceTotalSteps>0 && cursor<pageState.traceTotalSteps-1});
+        const resultPanel=gGraphResultPanel(visualState);
+        paintGraphCurrentResult(resultPanel,event?.step?.state_after || pageState.graphState,{operation:event?.trace?.operation_name || getTargetSelection()?.operation?.name,pending:pageState.traceTotalSteps>0 && cursor<pageState.traceTotalSteps-1});
         refreshGraphPrintfConsole(cursor);
         const step=event?.step;
-        if(step?.pedagogy && step.debug?.stage && simStatus && window.ContextualHelp)simStatus.textContent=simStatus.textContent.replace(` - ${step.debug.stage}`,` - ${gGraphPhaseLabel(step.pedagogy)}`);
+        if (step?.pedagogy && step.debug?.stage && simStatus) {
+          const localizedPhase = window.GraphHashLocale?.tr(gGraphPhaseLabel(step.pedagogy)) ?? gGraphPhaseLabel(step.pedagogy);
+          let status = simStatus.textContent.replace(` - ${step.debug.stage}`, ` - ${localizedPhase}`);
+          const note = step.debug.note;
+          if (note) status = status.replace(note, () => window.GraphHashLocale?.tr(note) ?? note);
+          simStatus.textContent = status;
+        }
         enhanceGraphCodeNavigation(Number.isInteger(step?.line_index)?step.line_index:null);if(cursor<0 && event?.trace?.book_instruction_model)gFocusBookFunction(model,event.trace.operation_name);writeGraphPresentation();
         if(progressSlider){progressSlider.max=String(Math.max(0,pageState.traceTotalSteps-1));progressSlider.value=String(Math.max(0,cursor));progressSlider.disabled=pageState.traceTotalSteps===0;}
-        if(stepMetadata){const frame=(cursor<0 && (event?.trace?.neighbor_instruction_model || event?.trace?.construction_instruction_model) ? currentPedagogyFrame : step?.pedagogy)||{};const edge=frame.active_edge?`${frame.active_edge.from}→${frame.active_edge.to}`:"—";stepMetadata.textContent=`Función: ${(frame.numeric_algorithm || frame.query_operation || frame.construction_operation) ? frame.instruction_event?.function||(frame.query_operation ? "-" : "caller") : frame.call_stack?.[0]?.function||"—"} · Fase: ${gGraphPhaseLabel(frame)} · Vértice: ${frame.auxiliary?.selected??"—"} · Arista: ${edge}`;}
+        if (stepMetadata) {
+          const frame = (cursor < 0 && (event?.trace?.neighbor_instruction_model || event?.trace?.construction_instruction_model)
+            ? currentPedagogyFrame : step?.pedagogy) || {};
+          const edge = frame.active_edge ? `${frame.active_edge.from}→${frame.active_edge.to}` : "—";
+          const fn = frame.numeric_algorithm || frame.query_operation || frame.construction_operation
+            ? frame.instruction_event?.function || (frame.query_operation ? "-" : "caller")
+            : frame.call_stack?.[0]?.function || "—";
+          const paintStepMetadata = () => {
+            const phase = gGraphPhaseLabel(frame);
+            const label = window.GraphHashLocale?.tr(phase) ?? phase;
+            stepMetadata.textContent = `${gL("Función", "Function")}: ${fn} · ${gL("Fase", "Phase")}: ${label} · ${gL("Vértice", "Vertex")}: ${frame.auxiliary?.selected ?? "—"} · ${gL("Arista", "Edge")}: ${edge}`;
+          };
+          paintStepMetadata();
+          window.GraphHashLocale?.onRefresh(stepMetadata, paintStepMetadata);
+        }
         const concealed=Boolean(practiceMode?.checked&&cursor>=0);if(practiceCover)practiceCover.hidden=!concealed;visualState.classList.toggle("graph-practice-hidden",concealed);
-        if(announcer&&step?.pedagogy)announcer.textContent=`Paso ${cursor+1}. ${step.pedagogy.narration?.basic||step.pedagogy.phase?.label||""}`;
+        if(announcer&&step?.pedagogy){
+          const note = step.pedagogy.narration?.basic || step.pedagogy.phase?.label || "";
+          const localized = window.GraphHashLocale?.tr(note) ?? note;
+          announcer.textContent = `${gL("Paso", "Step")} ${cursor + 1}. ${localized}`;
+          if (localized === note && /[áéíóúñ]/i.test(note)) announcer.lang = "es";
+          else announcer.removeAttribute("lang");
+        }
         if (cursor < 0) window.ContextualHelp?.frame("graph", null);
         setSimulationButtonsState();
       },
@@ -1666,6 +1802,7 @@ function initGraphPage(model) {
     // within that playback never commits or appends its stdout a second time.
     pageState.consolePrefix = typeof model.console_stdout === 'string' ? model.console_stdout : pageState.consolePrefix;
     currentPedagogyFrame = null;
+    normalResult = null;
     const liveMemory = gById("graph-live-memory");
     if (liveMemory) liveMemory.textContent = "Prepara una traza para observar las reservas y los campos.";
     pageState.finalTraceDebug = null;
@@ -1678,8 +1815,8 @@ function initGraphPage(model) {
     pageState.consoleRawStdout = null;
     pageState.consoleFallbackMessage = "";
     tracePlayer?.clear(message || "Usa Reproducir o Siguiente paso para ejecutar.");
-    const currentResult=visualState.querySelector('.graph-current-result');
-    if(currentResult)currentResult.innerHTML=gGraphPresentedResult(pageState.graphState,{idle:true});
+    const currentResult=gGraphResultPanel(visualState);
+    paintGraphCurrentResult(currentResult,pageState.graphState,{idle:true});
     // Al cambiar operación o entrada la navegación pertenece a la traza previa.
     // Restáurase explícitamente el único botón de entrada al modo paso a paso.
     if (stepNavigation) {
@@ -1859,10 +1996,7 @@ function initGraphPage(model) {
   }
 
   function repaint() {
-    const policy = gById("graph-capacity-policy");
-    if (policy) policy.textContent = pageState.graphState.nodes.length > Number(controls.dataset.vertexLimit)
-      ? "Sesión anterior: se conservan todos los vértices. Elimina vértices o limpia para volver al límite de 15; las inserciones y algoritmos están bloqueados mientras lo supere."
-      : "Límite educativo: 15 vértices. No se truncan grafos ni se cambia el C descargable.";
+    paintCapacityPolicy();
     renderGraphState(pageState.graphState, visualState, pageState.simulation, pageState.finalTraceDebug, {operation:pageState.lastTraceOperation || getTargetSelection()?.operation?.name,pending:pageState.traceTotalSteps>0 && pageState.traceCursor<pageState.traceTotalSteps-1});
     refreshSimulationStatus();
   }
@@ -1880,8 +2014,10 @@ function initGraphPage(model) {
       const payload = target.payload || {};
       const data = await executeGraphOperation(controls, operationName, payload, options?.finalOnly ? "normal" : "step");
       if(data.preserve_session){showGraphMessage(data.message,false);return null;}
+      if(data.success || data.execution_started || data.execution_trace?.execution_started) gAdaptiveGraphPositions.beginExecution?.();
       if(Array.isArray(data.history))model.history=data.history;
       pageState.traceUnavailableReason=data.trace_unavailable_reason || "";
+      normalResult=null;
       pageState.consoleRawStdout=typeof data.console_stdout==="string"?data.console_stdout:null;
       pageState.consolePrefix=typeof data.console_prefix==='string'?data.console_prefix:pageState.consolePrefix;
       if(!data.execution_trace){
@@ -1903,8 +2039,8 @@ function initGraphPage(model) {
       updateGraphDidacticPanel(model, operationName);
       refreshDidacticNote(operationName, target.mode);
       if(options?.finalOnly && !data.execution_trace){
-        const summary=gById('graph-pedagogy-summary');if(summary)summary.innerHTML=gBookNoTraceMarkup(data);
-        const metadata=gById('graph-step-metadata');if(metadata)metadata.textContent='Resultado normal sin traza · llamada C terminada · no hay pasos guardados';
+        normalResult={message:data.message,reason:pageState.traceUnavailableReason};
+        renderNormalResultGuidance();
       }
 
       const payloadText = summarizeGraphPayload(payload);
@@ -1970,7 +2106,9 @@ function initGraphPage(model) {
         if (!hasExecutionTrace) {
           applyNewGraphState(finalVisualState);
           if (simStatus && finalOnly) {
-            simStatus.textContent = pageState.traceUnavailableReason || "Modo normal: se aplicó el resultado final de las llamadas C.";
+            simStatus.textContent = pageState.traceUnavailableReason
+              ? window.GraphHashLocale?.tr(pageState.traceUnavailableReason) ?? pageState.traceUnavailableReason
+              : gL("Modo normal: se aplicó el resultado final de las llamadas C.", "Normal mode: the final result of the C calls was applied.");
           }
         }
       }
@@ -2174,7 +2312,7 @@ function initGraphPage(model) {
   });
 
   restartExecution?.addEventListener("click",()=>{tracePlayer?.reset();setSimulationButtonsState();});
-  resetGraph?.addEventListener("click",async()=>{if(!window.confirm("¿Restablecer el grafo y borrar su historial de esta sesión?"))return;const response=await fetch(controls.dataset.resetUrl,{method:"POST"});const data=await response.json();pageState.actionHistory.length=0;model.main_c=data.main_c;model.main_unavailable_reason=data.main_unavailable_reason||null;gUpdateBookMainAvailability(model);model.history=data.history||[];renderGraphHistory(pageState.actionHistory,historyBox,model.didactic,model.main_c);if(data.visual_state){model.visual_state=data.visual_state;applyNewGraphState(data.visual_state);}invalidateTrace("Grafo restablecido.");showGraphMessage(data.message,Boolean(data.success));});
+  resetGraph?.addEventListener("click",async()=>{if(!window.confirm(gL("¿Restablecer el grafo y borrar su historial de esta sesión?", "Reset the graph and delete its history for this session?")))return;const response=await fetch(controls.dataset.resetUrl,{method:"POST"});const data=await response.json();pageState.actionHistory.length=0;model.main_c=data.main_c;model.main_unavailable_reason=data.main_unavailable_reason||null;gUpdateBookMainAvailability(model);model.history=data.history||[];renderGraphHistory(pageState.actionHistory,historyBox,model.didactic,model.main_c);if(data.visual_state){model.visual_state=data.visual_state;applyNewGraphState(data.visual_state);}invalidateTrace("Grafo restablecido.");showGraphMessage(data.message,Boolean(data.success));});
   loadExample?.addEventListener("click",async()=>{const example=(model.guided_examples||[]).find((item)=>item.id===guidedExample?.value);if(!example){showGraphMessage("Selecciona un ejemplo guiado.",false);return;}loadExample.disabled=true;try{const labelMap=new Map((example.vertices||[]).map((value,index)=>[String(value),index+1]));const resolve=(value)=>labelMap.get(String(value))??value;let data=await executeGraphOperation(controls,"create_graph",{directed:Boolean(example.directed)});if(!data.success)throw new Error(data.message);for(const vertex of example.vertices||[]){data=await executeGraphOperation(controls,"insert_vertex",{vertex:resolve(vertex)});if(!data.success)throw new Error(data.message);}for(const edge of example.edges||[]){data=await executeGraphOperation(controls,"insert_edge",{origin:resolve(edge[0]),target:resolve(edge[1]),weight:edge[2]});if(!data.success)throw new Error(data.message);}if(data.visual_state){model.visual_state=data.visual_state;applyNewGraphState(data.visual_state);}const mappedPayload={};Object.entries(example.payload||{}).forEach(([key,value])=>{mappedPayload[key]=resolve(value);});selectedAlgorithm=algorithmList.find((item)=>item.name===example.operation)||selectedAlgorithm;if(selectedAlgorithm){algorithmSelect.value=selectedAlgorithm.name;buildGraphInputs(selectedAlgorithm,algorithmInputs,"g-alg-field");selectedAlgorithm.inputs.forEach((field)=>{const input=gById(`g-alg-field-${field.name}`);if(input&&Object.prototype.hasOwnProperty.call(mappedPayload,field.name))input.value=mappedPayload[field.name];});setRunMode("algorithm");updateGraphDidacticPanel(model,selectedAlgorithm.name);}pageState.actionHistory.length=0;invalidateTrace("Ejemplo preparado. Reproduce la operación objetivo.");writeGraphPresentation();showGraphMessage(`Ejemplo preparado: ${example.lesson}`,true);}catch(error){showGraphMessage(error.message||"No se pudo preparar el ejemplo.",false);}finally{loadExample.disabled=false;}});
 
   createButton?.addEventListener("click", async () => {
@@ -2230,12 +2368,16 @@ function initGraphPage(model) {
 
   function comparisonCard(side){
     const summary=side?.summary||{},cost=summary.distance_to_destination??summary.total_weight;
-    const label=({run_bfs:"BFS",run_dfs:"DFS",run_dijkstra:"Dijkstra",run_bellman_ford:"Bellman-Ford",run_prim:"Prim",run_kruskal:"Kruskal"})[side?.algorithm]||"Algoritmo";
-    return `<article class="hier-compare-card"><h4>${gEscape(label)}</h4><p><strong>Estado C:</strong> ${gEscape(side?.c_status_name || "sin estado registrado")}</p><p><strong>Resultado:</strong> ${gEscape(gTeachingValue(summary.order||summary.path||summary.mst_edges||summary))}</p><p><strong>Costo:</strong> ${gEscape(cost ?? "no calculado")}</p><p>${gEscape(side?.message || "Sin certificación adicional de invariantes.")}</p></article>`;
+    const label=({run_bfs:"BFS",run_dfs:"DFS",run_dijkstra:"Dijkstra",run_bellman_ford:"Bellman-Ford",run_prim:"Prim",run_kruskal:"Kruskal"})[side?.algorithm]||gL("Algoritmo", "Algorithm");
+    const useSelectionOrder = side?.algorithm === "run_prim" && Array.isArray(summary.mst_selection_edges);
+    const edges = useSelectionOrder ? summary.mst_selection_edges : summary.mst_edges;
+    const orderNote = useSelectionOrder ? gL("<p>Aristas en orden de selección.</p>", "<p>Edges in selection order.</p>") : "";
+    return `<article class="hier-compare-card"><h4>${gEscape(label)}</h4><p><strong>${gL("Estado C:", "C status:")}</strong> ${gEscape(side?.c_status_name || gL("sin estado registrado", "no status recorded"))}</p><p>${gL("<strong>Resultado:</strong>", "<strong>Result:</strong>")} ${gEscape(gTeachingValue(summary.order||summary.path||edges||summary))}</p>${orderNote}<p><strong>${gL("Costo:", "Cost:")}</strong> ${gEscape(cost ?? gL("no calculado", "not computed"))}</p><p>${(window.GraphHashLocale?.detail(side?.message || "Sin certificación adicional de invariantes.") ?? gEscape(side?.message || "Sin certificación adicional de invariantes."))}</p></article>`;
   }
-  function renderComparison(){if(!comparisonResult||!compareGrid)return;compareGrid.innerHTML=comparisonCard(comparisonResult.left)+comparisonCard(comparisonResult.right);if(compareInput)compareInput.textContent=`Entrada inmutable: ${comparisonResult.input.nodes.length} vértices, ${comparisonResult.input.edges.length} aristas. Concepto ${Number(compareProgress?.value||0)+1}/4.`;if(compareConclusion)compareConclusion.textContent=`${comparisonResult.conclusion} Estado auxiliar, costo, restricción e invariante se calculan sobre copias aisladas.`;}
-  compareRun?.addEventListener("click",async()=>{const response=await fetch(controls.dataset.compareUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:compareKind?.value,graph:model.visual_state,start:compareStart?.value,end:compareEnd?.value})});const data=await response.json();if(!response.ok||!data.success){if(compareConclusion)compareConclusion.textContent=data.message||"No se pudo comparar.";return;}comparisonResult=data;renderComparison();});
+  function renderComparison(){if(!comparisonResult||!compareGrid)return;compareGrid.innerHTML=comparisonCard(comparisonResult.left)+comparisonCard(comparisonResult.right);if(compareInput)compareInput.textContent=`${gL("Entrada inmutable: ", "Unchanged input: ")}${comparisonResult.input.nodes.length}${gL(" vértices, ", " vertices, ")}${comparisonResult.input.edges.length}${gL(" aristas. Concepto ", " edges. Concept ")}${Number(compareProgress?.value||0)+1}/4.`;if(compareConclusion)compareConclusion.textContent=`${window.GraphHashLocale?.tr(comparisonResult.conclusion) ?? comparisonResult.conclusion}${gL(" Estado auxiliar, costo, restricción e invariante se calculan sobre copias aisladas.", " Auxiliary state, cost, constraints and invariants are computed on isolated copies.")}`;}
+  compareRun?.addEventListener("click",async()=>{const response=await fetch(controls.dataset.compareUrl,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:compareKind?.value,graph:model.visual_state,start:compareStart?.value,end:compareEnd?.value})});const data=await response.json();if(!response.ok||!data.success){window.GraphHashLocale?.set(compareConclusion,data.message||"No se pudo comparar.",true);return;}comparisonResult=data;renderComparison();});
   compareProgress?.addEventListener("input",renderComparison);
+  window.GraphHashLocale?.onRefresh(compareGrid, renderComparison);
   exportImage?.addEventListener("click", async () => {
     if (exportImage.disabled) return;
     const originalText = exportImage.textContent;
@@ -2301,15 +2443,15 @@ function initGraphPage(model) {
   });
 
   stepToggle?.addEventListener("change", () => {
-    simStep.textContent = isStepByStepEnabled() ? "Cerrar paso a paso" : "Paso a paso";
+    window.GraphHashLocale?.set(simStep, isStepByStepEnabled() ? "Cerrar paso a paso" : "Paso a paso");
     simStep.setAttribute("aria-pressed", String(isStepByStepEnabled()));
     tracePlayer?.pause(true);
     if (tracePlayer?.hasTrace()) tracePlayer.seek(isStepByStepEnabled() ? -1 : tracePlayer.getTotalSteps() - 1);
     setSimulationButtonsState();
   });
   if (stepToggle) { stepToggle.checked = false; stepToggle.hidden = true; }
-  simPrev.textContent = "Paso anterior";
-  simNext.textContent = "Siguiente paso";
+  window.GraphHashLocale?.set(simPrev, "Paso anterior");
+  window.GraphHashLocale?.set(simNext, "Siguiente paso");
   setSimulationButtonsState();
 
   updateStepModePanelVisibility();

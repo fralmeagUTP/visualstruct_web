@@ -5,7 +5,7 @@ peak process RSS for an eight-vertex sparse Dijkstra. Dense 15-vertex Kruskal
 counts 255,403 events without snapshots: capturing that monolith is unsuitable.
 4,000 emitted C/caller events is a conservative finite classroom boundary;
 no accepted trace is sampled or truncated. The final API publication adds one
-non-C step. Normal execution can still use the permitted 15-vertex graph.
+non-C step. Normal execution can still use the permitted educational vertex limit.
 """
 MAX_TRACE_EVENTS = 4000
 

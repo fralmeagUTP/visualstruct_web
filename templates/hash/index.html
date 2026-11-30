@@ -1,9 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Módulo Hash{% endblock %}
+{% set en = (visualstruct_locale if visualstruct_locale is defined else request.args.get('lang', 'es')) == 'en' %}
+{% macro tr(es, english) -%}{{ english if en else es }}{%- endmacro %}
+{% block page_lang %}{{ tr('es', 'en') }}{% endblock %}
+{% block title %}{{ tr("Módulo Hash", "Hash Module") }}{% endblock %}
 {% block content %}
+{% set card_en = {"hash_table": ["Hash Table", "Fixed-capacity hash table with integer keys and values and separate chaining."]} %}
 <section>
-  <h2>Módulo de Tablas Hash</h2>
-  <p>Selecciona la estructura para trabajar con pares clave-valor y visualizar colisiones.</p>
+  <h2>{{ tr("Módulo de Tablas Hash", "Hash Tables Module") }}</h2>
+  <p>{{ tr("Selecciona la estructura para trabajar con pares clave-valor y visualizar colisiones.", "Select the structure to work with key–value pairs and visualize collisions.") }}</p>
   {% set structure_images = {
     "hash_table": "TablaHash.jpg"
   } %}
@@ -14,16 +18,16 @@
       <div class="card-illustration">
         <img
           src="{{ url_for('main.asset_file', filename=structure_images[structure.id]) }}"
-          alt="Ilustración de {{ structure.name }}"
+          alt="{{ tr('Ilustración de', 'Illustration of') }} {{ tr(structure.name, card_en[structure.id][0]) }}"
           loading="lazy"
           onerror="this.closest('.card-illustration').style.display='none';"
         >
       </div>
       {% endif %}
-      <h3>{{ structure.name }}</h3>
-      <p>{{ structure.description }}</p>
-      <a class="btn" href="{{ url_for('hash.structure_page', structure_id=structure.id) }}">Abrir</a>
-      <a class="link" href="{{ url_for('help.hash_structure_help', structure_id=structure.id) }}">Ayuda específica</a>
+      <h3>{{ tr(structure.name, card_en[structure.id][0]) }}</h3>
+      <p>{{ tr(structure.description, card_en[structure.id][1]) }}</p>
+      <a class="btn" href="{{ url_for('hash.structure_page', structure_id=structure.id, lang='en' if en else 'es') }}">{{ tr("Abrir", "Open") }}</a>
+      <a class="link" href="{{ url_for('help.hash_structure_help', structure_id=structure.id, lang='en' if en else 'es') }}">{{ tr("Ayuda específica", "Structure help") }}</a>
     </article>
     {% endfor %}
   </div>

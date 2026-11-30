@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% set english = visualstruct_locale == "en" %}
+{% set heading = ("Page not found" if english else "Página no encontrada") if status == 404 else ("Something went wrong" if english else "Ocurrió un problema") %}
+{% block page_lang %}{{ visualstruct_locale }}{% endblock %}
+{% block title %}{{ heading }} | VisualStruct{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>{{ heading }}</h1>
+  {% if status == 404 %}
+  <p>{{ "The address may have changed or the page may no longer be available." if english else "Es posible que la dirección haya cambiado o que la página ya no esté disponible." }}</p>
+  {% else %}
+  <p>{{ "VisualStruct could not open this page. Try again in a moment." if english else "VisualStruct no pudo abrir esta página. Inténtalo de nuevo en un momento." }}</p>
+  {% endif %}
+  <a href="{{ url_for('main.index', lang=visualstruct_locale) }}">{{ "Return to home" if english else "Volver al inicio" }}</a>
+</section>
+{% endblock %}

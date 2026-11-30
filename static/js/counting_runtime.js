@@ -1,6 +1,8 @@
 /* Counting-only paged replay. Ordinary trace players retain their original contract. */
 (function (scope) {
   "use strict";
+  const english = () => scope.document?.documentElement?.dataset?.vsLocale === "en";
+  const tr = (es, en) => english() ? en : es;
   const providers = new WeakMap();
   const isPaged = (trace) => trace?.schema === "counting-paged-trace/v1";
   const total = (trace) => isPaged(trace) ? trace.step_count : (trace?.steps?.length || 0);
@@ -16,7 +18,7 @@
     async function request(query) {
       const response = await fetch(`${trace.manifest.page_url}?${new URLSearchParams(query)}`, { credentials: "same-origin", cache: "no-store" });
       const data = await response.json();
-      if (!response.ok || !data.success || data.trace_id !== trace.trace_id) throw new Error(data.message || "La página de Counting no está disponible.");
+      if (!response.ok || !data.success || data.trace_id !== trace.trace_id) throw new Error(data.message || tr("La página de Counting no está disponible.", "The Counting sort trace page is unavailable."));
       return data;
     }
     async function get(index) {
@@ -44,8 +46,18 @@
   function createPagedPlayer(options) {
     let trace = null, cursor = -1, desired = -1, navigation = 0, playToken = 0, speed = 1;
     const code = options.codeElement, status = options.statusElement, counter = options.counterElement;
-    function report(message) { if (status) status.textContent = message; }
-    function count() { if (counter) counter.textContent = `Paso: ${Math.max(0,cursor+1)}/${total(trace)}`; }
+    let reported = null;
+    function report(message, englishText = null) {
+      if (!status) return;
+      const rendered = englishText === null ? options.formatStatus?.(message) || message : tr(message, englishText);
+      reported = { message, englishText, rendered };
+      status.textContent = rendered;
+    }
+    function count() { if (counter) counter.textContent = `${tr("Paso", "Step")}: ${Math.max(0,cursor+1)}/${total(trace)}`; }
+    function relocalize() {
+      count();
+      if (reported && status?.textContent === reported.rendered) report(reported.message, reported.englishText);
+    }
     function clearLines() {
       const lines = scope.InterpreterRuntime.ensureCodeLines(code);
       lines.forEach((line) => { line.classList.remove("sim-active", "sim-done", "sim-skip"); });
@@ -59,10 +71,12 @@
         scope.CCodeNavigation?.revealLine(code, lines[step.line_index]);
       }
       options.renderState?.(initial ? step.state_snapshot : step.state_after, step);
-      count(); report(`Paso ${Math.max(0,cursor+1)}/${total(trace)} - ${step.debug?.note || "Counting"}`);
+      count();
+      const position = `${Math.max(0,cursor+1)}/${total(trace)}`;
+      report(`Paso ${position} - ${step.debug?.note || "Counting"}`, `Step ${position}`);
       options.onCursorChange?.({ reason, trace, cursor, step });
     }
-    function pause(silent) { playToken++; if (!silent) report("Simulación pausada."); }
+    function pause(silent) { playToken++; if (!silent) report("Simulación pausada.", "Simulation paused."); }
     function reset() {
       pause(true); navigation++; cursor = desired = -1;
       const first = trace?.initial_page?.steps?.[0]; if (first) paint(first, true, "reset");
@@ -70,7 +84,7 @@
     function loadTrace(value) {
       pause(true); navigation++; trace = value; cursor = desired = -1;
       if (trace?.source_code) scope.InterpreterRuntime.renderCode(code, trace.source_code, trace.code_title);
-      const first = trace?.initial_page?.steps?.[0]; if (first) paint(first, true, "load"); else { clearLines(); count(); report("No hay traza cargada."); options.onCursorChange?.({ reason:"load", trace, cursor, step:null }); }
+      const first = trace?.initial_page?.steps?.[0]; if (first) paint(first, true, "load"); else { clearLines(); count(); report("No hay traza cargada.", "No trace loaded."); options.onCursorChange?.({ reason:"load", trace, cursor, step:null }); }
     }
     async function move(target, reason, playbackToken) {
       const version = ++navigation, ownTrace = trace;
@@ -102,13 +116,14 @@
         await new Promise((resolve) => setTimeout(resolve, Math.max(12,160/speed)));
       }
     }
-    function clear(message) { pause(true); navigation++; trace = null; cursor = desired = -1; clearLines(); count(); report(message || "No hay traza cargada."); options.onCursorChange?.({ reason:"clear", trace:null, cursor, step:null }); }
-    return { loadTrace, seek, step, prev, reset, clear, pause, play, playFromStart:async()=>{reset();await play();}, hasTrace:()=>Boolean(trace), getCursor:()=>cursor, getTotalSteps:()=>total(trace), isAtEnd:()=>Boolean(trace)&&cursor>=total(trace)-1, setSpeed:(value)=>{speed=Math.min(4,Math.max(0.25,Number(value)||1));}, getSpeed:()=>speed };
+    function clear(message) { pause(true); navigation++; trace = null; cursor = desired = -1; clearLines(); count(); message ? report(message) : report("No hay traza cargada.", "No trace loaded."); options.onCursorChange?.({ reason:"clear", trace:null, cursor, step:null }); }
+    return { relocalize, loadTrace, seek, step, prev, reset, clear, pause, play, playFromStart:async()=>{reset();await play();}, hasTrace:()=>Boolean(trace), getCursor:()=>cursor, getTotalSteps:()=>total(trace), isAtEnd:()=>Boolean(trace)&&cursor>=total(trace)-1, setSpeed:(value)=>{speed=Math.min(4,Math.max(0.25,Number(value)||1));}, getSpeed:()=>speed };
   }
   function createCompatiblePlayer(options) {
     const legacy = scope.InterpreterRuntime.createTracePlayer(options);
     const paged = createPagedPlayer(options);
     let active = legacy, trace = null;
+    scope.document?.addEventListener?.("visualstruct:locale-change", () => { if (active === paged) paged.relocalize(); });
     // Clearing the old player also invalidates any in-flight page navigation.
     // Pausing alone only cancels autoplay and lets a pending seek repaint it.
     const api = { loadTrace(value) { active.clear(); trace=value; active=isPaged(value)?paged:legacy; active.loadTrace(value); }, clear(message) { trace=null; return active.clear(message); }, getStep:(index)=>frame(trace,index) };

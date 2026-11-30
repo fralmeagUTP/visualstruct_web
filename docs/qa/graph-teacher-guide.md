@@ -216,7 +216,13 @@ sobre main HTTP/fidelidad se sustituyen sólo para los casos registrados.
 Dictamen y evidencia: [revisión independiente Graph](../../openspec/changes/audit-local-quality-and-unified-controls/evidence/independent-review-graph-three-approved-adjustments/review.md), [precisión documental consolidada](../../openspec/changes/audit-local-quality-and-unified-controls/graph-qa-documentary-consolidation-addendum-low.md).
 
 
-### Limite educativo de grafos: 15 vertices
+### Política vigente: 30 vértices y presupuesto de traza
+
+La vista admite hasta 30 vértices distintos, independientemente de sus identificadores. Paso a paso admite hasta 4.000 eventos del C y su llamador, más la publicación final. Un grafo permitido puede superar ese presupuesto: reduce el ejemplo para observar cada paso o usa modo normal para obtener el resultado completo sin guardar la traza extensa. No se recortan pasos ni datos.
+
+### Registro histórico del 6 de octubre de 2026: límite de 15 vértices
+
+Esta sección describe el alcance de pruebas de aquella revisión, no los límites vigentes de la versión en producción.
 
 La aplicacion admite como maximo 15 vertices, por decision actual del usuario del
 6 de octubre de 2026. El limite cuenta vertices distintos, no sus identificadores:

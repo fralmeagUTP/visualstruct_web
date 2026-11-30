@@ -1,259 +1,260 @@
-<details><summary>Referencia de operaciones y datos de entrada</summary>
-<section aria-labelledby="help-operation-contracts"><h3 id="help-operation-contracts">Operaciones de la aplicación y datos</h3>
+{% from "help/_contract_translate.html" import tr with context -%}
+<details><summary>{{ tr("Referencia de operaciones y datos de entrada"|safe, "Operations and inputs reference"|safe) }}</summary>
+<section aria-labelledby="help-operation-contracts{{ "-en" if english_contract_reference | default(false) }}"><h3 id="help-operation-contracts{{ "-en" if english_contract_reference | default(false) }}">{{ tr("Operaciones de la aplicación y datos"|safe, "App operations and input data"|safe) }}</h3>
 {% if structure_id == 'abb' %}
 <dl>
-<dt><strong>Altura</strong> <code>altura</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Buscar</strong> <code>buscar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Contar hojas</strong> <code>contar_hojas</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Eliminar</strong> <code>eliminar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Inorden</strong> <code>inorden</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Insertar</strong> <code>insertar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Limpiar</strong> <code>limpiar</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Máximo</strong> <code>maximo</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Mínimo</strong> <code>minimo</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Postorden</strong> <code>postorden</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Preorden</strong> <code>preorden</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Validar</strong> <code>validar</code></dt>
-<dd>Sin datos adicionales.</dd>
+<dt><strong>{{ tr("Altura"|safe, "Height"|safe) }}</strong> <code>altura</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Buscar"|safe, "Search"|safe) }}</strong> <code>buscar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Contar hojas"|safe, "Count leaves"|safe) }}</strong> <code>contar_hojas</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Eliminar"|safe, "Delete"|safe) }}</strong> <code>eliminar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Inorden"|safe, "In-order traversal"|safe) }}</strong> <code>inorden</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Insertar"|safe, "Insert"|safe) }}</strong> <code>insertar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Limpiar"|safe, "Clear"|safe) }}</strong> <code>limpiar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Máximo"|safe, "Maximum"|safe) }}</strong> <code>maximo</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Mínimo"|safe, "Minimum"|safe) }}</strong> <code>minimo</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Postorden"|safe, "Post-order traversal"|safe) }}</strong> <code>postorden</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Preorden"|safe, "Pre-order traversal"|safe) }}</strong> <code>preorden</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Validar"|safe, "Validate"|safe) }}</strong> <code>validar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
 </dl>
 {% endif %}
 {% if structure_id == 'avl' %}
 <dl>
-<dt><strong>Altura</strong> <code>altura</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Buscar</strong> <code>buscar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Eliminar</strong> <code>eliminar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Inorden</strong> <code>inorden</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Insertar</strong> <code>insertar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Limpiar</strong> <code>limpiar</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Máximo</strong> <code>maximo</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Mínimo</strong> <code>minimo</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Validar</strong> <code>validar</code></dt>
-<dd>Sin datos adicionales.</dd>
+<dt><strong>{{ tr("Altura"|safe, "Height"|safe) }}</strong> <code>altura</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Buscar"|safe, "Search"|safe) }}</strong> <code>buscar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Eliminar"|safe, "Delete"|safe) }}</strong> <code>eliminar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Inorden"|safe, "In-order traversal"|safe) }}</strong> <code>inorden</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Insertar"|safe, "Insert"|safe) }}</strong> <code>insertar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Limpiar"|safe, "Clear"|safe) }}</strong> <code>limpiar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Máximo"|safe, "Maximum"|safe) }}</strong> <code>maximo</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Mínimo"|safe, "Minimum"|safe) }}</strong> <code>minimo</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Validar"|safe, "Validate"|safe) }}</strong> <code>validar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
 </dl>
 {% endif %}
 {% if structure_id == 'binary_heap' %}
 <dl>
-<dt><strong>Ver arreglo</strong> <code>a_lista</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Extraer raíz</strong> <code>extraer_raiz</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Insertar</strong> <code>insertar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Limpiar</strong> <code>limpiar</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Ver raíz</strong> <code>raiz</code></dt>
-<dd>Sin datos adicionales.</dd>
+<dt><strong>{{ tr("Ver arreglo"|safe, "View array"|safe) }}</strong> <code>a_lista</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Extraer raíz"|safe, "Extract root"|safe) }}</strong> <code>extraer_raiz</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Insertar"|safe, "Insert"|safe) }}</strong> <code>insertar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Limpiar"|safe, "Clear"|safe) }}</strong> <code>limpiar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Ver raíz"|safe, "View root"|safe) }}</strong> <code>raiz</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
 </dl>
 {% endif %}
 {% if structure_id == 'circular_list' %}
 <dl>
-<dt><strong>Buscar posiciones</strong> <code>buscar_posiciones</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Eliminar inicio</strong> <code>eliminar_inicio</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Eliminar primero por valor</strong> <code>eliminar_primero</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Insertar final</strong> <code>insertar_final</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Insertar inicio</strong> <code>insertar_inicio</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Invertir</strong> <code>invertir</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Limpiar</strong> <code>limpiar</code></dt>
-<dd>Sin datos adicionales.</dd>
+<dt><strong>{{ tr("Buscar posiciones"|safe, "Find positions"|safe) }}</strong> <code>buscar_posiciones</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Eliminar inicio"|safe, "Remove first node"|safe) }}</strong> <code>eliminar_inicio</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Eliminar primero por valor"|safe, "Remove first match"|safe) }}</strong> <code>eliminar_primero</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Insertar final"|safe, "Append"|safe) }}</strong> <code>insertar_final</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Insertar inicio"|safe, "Insert at start"|safe) }}</strong> <code>insertar_inicio</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Invertir"|safe, "Reverse"|safe) }}</strong> <code>invertir</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Limpiar"|safe, "Clear"|safe) }}</strong> <code>limpiar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
 </dl>
 {% endif %}
 {% if structure_id == 'graph' %}
 <dl>
-<dt><strong>Limpiar grafo</strong> <code>clear_graph</code></dt>
-<dd>Sin datos adicionales. Operación disponible en la API; no aparece como opción independiente del selector.</dd>
-<dt><strong>Crear grafo</strong> <code>create_graph</code></dt>
-<dd>Tipo (No dirigido, Dirigido)</dd>
-<dt><strong>Consultar peso</strong> <code>edge_weight</code></dt>
-<dd>Origen (entero); Destino (entero)</dd>
-<dt><strong>Existe arista</strong> <code>exists_edge</code></dt>
-<dd>Origen (entero); Destino (entero). Consulta auxiliar disponible en la API, sin control independiente en el selector.</dd>
-<dt><strong>Existe vértice</strong> <code>exists_vertex</code></dt>
-<dd>Vértice (entero). Consulta auxiliar disponible en la API, sin control independiente en el selector.</dd>
-<dt><strong>Generar grafo aleatorio</strong> <code>generate_random_graph</code></dt>
-<dd>Cantidad de vértices (entero)</dd>
-<dt><strong>Insertar arista</strong> <code>insert_edge</code></dt>
-<dd>Origen (entero); Destino (entero); Peso (entero)</dd>
-<dt><strong>Insertar vértice</strong> <code>insert_vertex</code></dt>
-<dd>Vértice (entero)</dd>
-<dt><strong>Listar aristas</strong> <code>list_edges</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Listar vértices</strong> <code>list_vertices</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Vecinos</strong> <code>neighbors</code></dt>
-<dd>Vértice (entero)</dd>
-<dt><strong>Eliminar arista</strong> <code>remove_edge</code></dt>
-<dd>Origen (entero); Destino (entero)</dd>
-<dt><strong>Eliminar vértice</strong> <code>remove_vertex</code></dt>
-<dd>Vértice (entero)</dd>
+<dt><strong>{{ tr("Limpiar grafo"|safe, "Clear graph"|safe) }}</strong> <code>clear_graph</code></dt>
+<dd>{{ tr("Sin datos adicionales. Operación disponible en la API; no aparece como opción independiente del selector."|safe, "No additional input. This operation is available through the API but not as a separate item in the selector."|safe) }}</dd>
+<dt><strong>{{ tr("Crear grafo"|safe, "Create graph"|safe) }}</strong> <code>create_graph</code></dt>
+<dd>{{ tr("Tipo (No dirigido, Dirigido)"|safe, "Type (Undirected, Directed)"|safe) }}</dd>
+<dt><strong>{{ tr("Consultar peso"|safe, "Look up weight"|safe) }}</strong> <code>edge_weight</code></dt>
+<dd>{{ tr("Origen (entero); Destino (entero)"|safe, "Source (integer); Destination (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Existe arista"|safe, "Check for edge"|safe) }}</strong> <code>exists_edge</code></dt>
+<dd>{{ tr("Origen (entero); Destino (entero). Consulta auxiliar disponible en la API, sin control independiente en el selector."|safe, "Source (integer); Destination (integer). This auxiliary query is available through the API but has no separate item in the selector."|safe) }}</dd>
+<dt><strong>{{ tr("Existe vértice"|safe, "Check for vertex"|safe) }}</strong> <code>exists_vertex</code></dt>
+<dd>{{ tr("Vértice (entero). Consulta auxiliar disponible en la API, sin control independiente en el selector."|safe, "Vertex (integer). This auxiliary query is available through the API but has no separate item in the selector."|safe) }}</dd>
+<dt><strong>{{ tr("Generar grafo aleatorio"|safe, "Generate random graph"|safe) }}</strong> <code>generate_random_graph</code></dt>
+<dd>{{ tr("Cantidad de vértices (entero)"|safe, "Number of vertices (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Insertar arista"|safe, "Insert edge"|safe) }}</strong> <code>insert_edge</code></dt>
+<dd>{{ tr("Origen (entero); Destino (entero); Peso (entero)"|safe, "Source (integer); Destination (integer); Weight (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Insertar vértice"|safe, "Insert vertex"|safe) }}</strong> <code>insert_vertex</code></dt>
+<dd>{{ tr("Vértice (entero)"|safe, "Vertex (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Listar aristas"|safe, "List edges"|safe) }}</strong> <code>list_edges</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Listar vértices"|safe, "List vertices"|safe) }}</strong> <code>list_vertices</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Vecinos"|safe, "Neighbors"|safe) }}</strong> <code>neighbors</code></dt>
+<dd>{{ tr("Vértice (entero)"|safe, "Vertex (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Eliminar arista"|safe, "Remove edge"|safe) }}</strong> <code>remove_edge</code></dt>
+<dd>{{ tr("Origen (entero); Destino (entero)"|safe, "Source (integer); Destination (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Eliminar vértice"|safe, "Remove vertex"|safe) }}</strong> <code>remove_vertex</code></dt>
+<dd>{{ tr("Vértice (entero)"|safe, "Vertex (integer)"|safe) }}</dd>
 <dt><strong>Bellman-Ford</strong> <code>run_bellman_ford</code></dt>
-<dd>Inicio (entero); Destino (entero)</dd>
+<dd>{{ tr("Inicio (entero); Destino (entero)"|safe, "Start (integer); Destination (integer)"|safe) }}</dd>
 <dt><strong>BFS</strong> <code>run_bfs</code></dt>
-<dd>Inicio (entero)</dd>
+<dd>{{ tr("Inicio (entero)"|safe, "Start (integer)"|safe) }}</dd>
 <dt><strong>DFS</strong> <code>run_dfs</code></dt>
-<dd>Inicio (entero)</dd>
+<dd>{{ tr("Inicio (entero)"|safe, "Start (integer)"|safe) }}</dd>
 <dt><strong>Dijkstra</strong> <code>run_dijkstra</code></dt>
-<dd>Inicio (entero); Destino (entero)</dd>
+<dd>{{ tr("Inicio (entero); Destino (entero)"|safe, "Start (integer); Destination (integer)"|safe) }}</dd>
 <dt><strong>Kruskal</strong> <code>run_kruskal</code></dt>
-<dd>Sin datos adicionales.</dd>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
 <dt><strong>Prim</strong> <code>run_prim</code></dt>
-<dd>Inicio (entero)</dd>
+<dd>{{ tr("Inicio (entero)"|safe, "Start (integer)"|safe) }}</dd>
 </dl>
 {% endif %}
 {% if structure_id == 'hash_table' %}
 <dl>
-<dt><strong>Limpiar tabla</strong> <code>clear</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Verificar existencia de clave</strong> <code>contains</code></dt>
-<dd>Clave (entero)</dd>
-<dt><strong>Crear tabla</strong> <code>create_table</code></dt>
-<dd>Capacidad (entero)</dd>
-<dt><strong>Destruir tabla</strong> <code>destroy_table</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Buscar clave</strong> <code>get</code></dt>
-<dd>Clave (entero)</dd>
-<dt><strong>Insertar/Actualizar clave-valor</strong> <code>insert</code></dt>
-<dd>Clave (entero); Valor entero (entero)</dd>
-<dt><strong>Listar ítems</strong> <code>items</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Listar claves</strong> <code>keys</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Eliminar clave</strong> <code>remove</code></dt>
-<dd>Clave (entero)</dd>
-<dt><strong>Tamaño/capacidad/factor</strong> <code>stats</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Listar valores</strong> <code>values</code></dt>
-<dd>Sin datos adicionales.</dd>
+<dt><strong>{{ tr("Limpiar tabla"|safe, "Clear table"|safe) }}</strong> <code>clear</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Verificar existencia de clave"|safe, "Check for key"|safe) }}</strong> <code>contains</code></dt>
+<dd>{{ tr("Clave (entero)"|safe, "Key (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Crear tabla"|safe, "Create table"|safe) }}</strong> <code>create_table</code></dt>
+<dd>{{ tr("Capacidad (entero)"|safe, "Capacity (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Destruir tabla"|safe, "Destroy table"|safe) }}</strong> <code>destroy_table</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Buscar clave"|safe, "Look up key"|safe) }}</strong> <code>get</code></dt>
+<dd>{{ tr("Clave (entero)"|safe, "Key (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Insertar/Actualizar clave-valor"|safe, "Insert or update key-value pair"|safe) }}</strong> <code>insert</code></dt>
+<dd>{{ tr("Clave (entero); Valor entero (entero)"|safe, "Key (integer); Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Listar ítems"|safe, "List entries"|safe) }}</strong> <code>items</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Listar claves"|safe, "List keys"|safe) }}</strong> <code>keys</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Eliminar clave"|safe, "Remove key"|safe) }}</strong> <code>remove</code></dt>
+<dd>{{ tr("Clave (entero)"|safe, "Key (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Tamaño/capacidad/factor"|safe, "Size, capacity, and load factor"|safe) }}</strong> <code>stats</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Listar valores"|safe, "List values"|safe) }}</strong> <code>values</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
 </dl>
 {% endif %}
 {% if structure_id == 'linked_list' %}
 <dl>
-<dt><strong>Buscar elemento</strong> <code>buscar_elemento</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Eliminar elemento</strong> <code>eliminar_elemento</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Eliminar repetidos</strong> <code>eliminar_repetidos</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Insertar final</strong> <code>insertar_final</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Insertar inicio</strong> <code>insertar_inicio</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Limpiar</strong> <code>limpiar</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Lista insertar elemento</strong> <code>lista_insertar_elemento</code></dt>
-<dd>Valor (entero); Posición (entero)</dd>
+<dt><strong>{{ tr("Buscar elemento"|safe, "Find value"|safe) }}</strong> <code>buscar_elemento</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Eliminar elemento"|safe, "Remove value"|safe) }}</strong> <code>eliminar_elemento</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Eliminar repetidos"|safe, "Remove all occurrences"|safe) }}</strong> <code>eliminar_repetidos</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Insertar final"|safe, "Append"|safe) }}</strong> <code>insertar_final</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Insertar inicio"|safe, "Insert at start"|safe) }}</strong> <code>insertar_inicio</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Limpiar"|safe, "Clear"|safe) }}</strong> <code>limpiar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Lista insertar elemento"|safe, "Insert list element"|safe) }}</strong> <code>lista_insertar_elemento</code></dt>
+<dd>{{ tr("Valor (entero); Posición (entero)"|safe, "Value (integer); Position (integer)"|safe) }}</dd>
 </dl>
-<p>La API conserva <code>buscar_posiciones</code>, <code>eliminar_final</code>, <code>eliminar_inicio</code>, <code>eliminar_posicion</code>, <code>eliminar_primero</code>, <code>insertar_elemento</code>, <code>insertar_posicion</code>, <code>mostrar</code>, <code>primero</code>, <code>ultimo</code>. Estas operaciones no aparecen en el selector visible.</p>
+<p>{{ tr("La API conserva"|safe, "The API also provides"|safe) }} <code>buscar_posiciones</code>, <code>eliminar_final</code>, <code>eliminar_inicio</code>, <code>eliminar_posicion</code>, <code>eliminar_primero</code>, <code>insertar_elemento</code>, <code>insertar_posicion</code>, <code>mostrar</code>, <code>primero</code>, <code>ultimo</code>{{ tr(". Estas operaciones no aparecen en el selector visible."|safe, ". These operations do not appear in the selector."|safe) }}</p>
 {% endif %}
 {% if structure_id == 'priority_queue' %}
 <dl>
-<dt><strong>Desencolar</strong> <code>desencolar</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Encolar</strong> <code>encolar</code></dt>
-<dd>Valor (entero); Prioridad (entero)</dd>
-<dt><strong>Limpiar</strong> <code>limpiar</code></dt>
-<dd>Sin datos adicionales.</dd>
+<dt><strong>{{ tr("Desencolar"|safe, "Dequeue"|safe) }}</strong> <code>desencolar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Encolar"|safe, "Enqueue"|safe) }}</strong> <code>encolar</code></dt>
+<dd>{{ tr("Valor (entero); Prioridad (entero)"|safe, "Value (integer); Priority (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Limpiar"|safe, "Clear"|safe) }}</strong> <code>limpiar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
 </dl>
-<p>La API conserva <code>frente</code>. Esta operación no aparece en el selector visible.</p>
+<p>{{ tr("La API conserva"|safe, "The API also provides"|safe) }} <code>frente</code>{{ tr(". Esta operación no aparece en el selector visible."|safe, ". This operation does not appear in the selector."|safe) }}</p>
 {% endif %}
 {% if structure_id == 'queue' %}
 <dl>
-<dt><strong>Desencolar</strong> <code>desencolar</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Encolar</strong> <code>encolar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Limpiar</strong> <code>limpiar</code></dt>
-<dd>Sin datos adicionales.</dd>
+<dt><strong>{{ tr("Desencolar"|safe, "Dequeue"|safe) }}</strong> <code>desencolar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Encolar"|safe, "Enqueue"|safe) }}</strong> <code>encolar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Limpiar"|safe, "Clear"|safe) }}</strong> <code>limpiar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
 </dl>
 {% endif %}
 {% if structure_id == 'red_black' %}
 <dl>
-<dt><strong>Altura</strong> <code>altura</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Buscar</strong> <code>buscar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Eliminar</strong> <code>eliminar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Inorden</strong> <code>inorden</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Insertar</strong> <code>insertar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Limpiar</strong> <code>limpiar</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Validar</strong> <code>validar</code></dt>
-<dd>Sin datos adicionales.</dd>
+<dt><strong>{{ tr("Altura"|safe, "Height"|safe) }}</strong> <code>altura</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Buscar"|safe, "Search"|safe) }}</strong> <code>buscar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Eliminar"|safe, "Delete"|safe) }}</strong> <code>eliminar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Inorden"|safe, "In-order traversal"|safe) }}</strong> <code>inorden</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Insertar"|safe, "Insert"|safe) }}</strong> <code>insertar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Limpiar"|safe, "Clear"|safe) }}</strong> <code>limpiar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Validar"|safe, "Validate"|safe) }}</strong> <code>validar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
 </dl>
 {% endif %}
 {% if structure_id == 'sorting_array' %}
 <dl>
-<dt><strong>Crear arreglo</strong> <code>create_array</code></dt>
-<dd>Valores (csv) (texto)</dd>
-<dt><strong>Generar arreglo aleatorio</strong> <code>generate_random_array</code></dt>
-<dd>Tamaño (entero); Mínimo (entero); Máximo (entero)</dd>
-<dt><strong>Reiniciar</strong> <code>reset</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Ejecutar ordenamiento</strong> <code>run</code></dt>
-<dd>Modo (texto)</dd>
-<dt><strong>Seleccionar algoritmo</strong> <code>select_algorithm</code></dt>
-<dd>Algoritmo (texto)</dd>
-<dt><strong>Paso de ejecución</strong> <code>step</code></dt>
-<dd>Dirección (texto); Cursor (entero)</dd>
+<dt><strong>{{ tr("Crear arreglo"|safe, "Create array"|safe) }}</strong> <code>create_array</code></dt>
+<dd>{{ tr("Valores (csv) (texto)"|safe, "Comma-separated values (text)"|safe) }}</dd>
+<dt><strong>{{ tr("Generar arreglo aleatorio"|safe, "Generate random array"|safe) }}</strong> <code>generate_random_array</code></dt>
+<dd>{{ tr("Tamaño (entero); Mínimo (entero); Máximo (entero)"|safe, "Size (integer); Minimum (integer); Maximum (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Reiniciar"|safe, "Reset"|safe) }}</strong> <code>reset</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Ejecutar ordenamiento"|safe, "Run sort"|safe) }}</strong> <code>run</code></dt>
+<dd>{{ tr("Modo (texto)"|safe, "Mode (text)"|safe) }}</dd>
+<dt><strong>{{ tr("Seleccionar algoritmo"|safe, "Select algorithm"|safe) }}</strong> <code>select_algorithm</code></dt>
+<dd>{{ tr("Algoritmo (texto)"|safe, "Algorithm (text)"|safe) }}</dd>
+<dt><strong>{{ tr("Paso de ejecución"|safe, "Execution step"|safe) }}</strong> <code>step</code></dt>
+<dd>{{ tr("Dirección (texto); Cursor (entero)"|safe, "Direction (text); Cursor (integer)"|safe) }}</dd>
 </dl>
 {% endif %}
 {% if structure_id == 'stack' %}
 <dl>
-<dt><strong>Apilar</strong> <code>apilar</code></dt>
-<dd>Valor (entero)</dd>
-<dt><strong>Desapilar</strong> <code>desapilar</code></dt>
-<dd>Sin datos adicionales.</dd>
-<dt><strong>Limpiar</strong> <code>limpiar</code></dt>
-<dd>Sin datos adicionales.</dd>
+<dt><strong>{{ tr("Apilar"|safe, "Push"|safe) }}</strong> <code>apilar</code></dt>
+<dd>{{ tr("Valor (entero)"|safe, "Value (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Desapilar"|safe, "Pop"|safe) }}</strong> <code>desapilar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
+<dt><strong>{{ tr("Limpiar"|safe, "Clear"|safe) }}</strong> <code>limpiar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
 </dl>
 {% endif %}
 {% if structure_id == 'sublist' %}
 <dl>
-<dt><strong>Eliminar hijo</strong> <code>eliminar_hijo</code></dt>
-<dd>Padre (entero); Hijo (entero)</dd>
-<dt><strong>Eliminar padre</strong> <code>eliminar_padre</code></dt>
-<dd>Padre (entero)</dd>
-<dt><strong>Listar hijos</strong> <code>hijos_de</code></dt>
-<dd>Padre (entero)</dd>
-<dt><strong>Insertar hijo</strong> <code>insertar_hijo</code></dt>
-<dd>Padre (entero); Hijo (entero)</dd>
-<dt><strong>Insertar padre</strong> <code>insertar_padre</code></dt>
-<dd>Padre (entero)</dd>
-<dt><strong>Limpiar</strong> <code>limpiar</code></dt>
-<dd>Sin datos adicionales.</dd>
+<dt><strong>{{ tr("Eliminar hijo"|safe, "Remove child"|safe) }}</strong> <code>eliminar_hijo</code></dt>
+<dd>{{ tr("Padre (entero); Hijo (entero)"|safe, "Parent (integer); Child (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Eliminar padre"|safe, "Remove parent"|safe) }}</strong> <code>eliminar_padre</code></dt>
+<dd>{{ tr("Padre (entero)"|safe, "Parent (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Listar hijos"|safe, "List children"|safe) }}</strong> <code>hijos_de</code></dt>
+<dd>{{ tr("Padre (entero)"|safe, "Parent (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Insertar hijo"|safe, "Insert child"|safe) }}</strong> <code>insertar_hijo</code></dt>
+<dd>{{ tr("Padre (entero); Hijo (entero)"|safe, "Parent (integer); Child (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Insertar padre"|safe, "Insert parent"|safe) }}</strong> <code>insertar_padre</code></dt>
+<dd>{{ tr("Padre (entero)"|safe, "Parent (integer)"|safe) }}</dd>
+<dt><strong>{{ tr("Limpiar"|safe, "Clear"|safe) }}</strong> <code>limpiar</code></dt>
+<dd>{{ tr("Sin datos adicionales."|safe, "No additional input."|safe) }}</dd>
 </dl>
 {% endif %}
-<p>Los métodos C siguientes pueden incluir helpers, utilidades sin botón propio y llamadores equivalentes. Un bloque con varias funciones no cambia el nombre de la operación de la aplicación. Las vistas de memoria usan identidades simbólicas; tras <code>free</code>, sus registros históricos no son punteros utilizables.</p>
-{% if structure_id == "graph" %}<h4>Grafo: entradas, estados y algoritmos</h4><ul><li>El C almacena listas enlazadas separadas de vértices y arcos.</li><li>La aplicación distingue grafos dirigidos y no dirigidos; en estos últimos crea arcos inversos.</li><li>Los vértices y pesos son enteros int32: un número integral como 2.0 se normaliza; fracciones, no finitos y valores fuera de rango se rechazan.</li><li>El límite educativo de la aplicación es {{ help_data.max_vertices }} vértices; no es un límite del TAD C descargable.</li><li>El C del libro distingue el estado GrafoEstado del puntero retornado.</li><li>Dijkstra rechaza pesos negativos incluso desconectados; las distancias long long y la marca alcanzable son independientes, sin usar INT_MAX como infinito.</li><li>Bellman-Ford informa un ciclo negativo alcanzable.</li><li>Prim y Kruskal exigen arcos simétricos y conectividad: GRAFO_DESCONECTADO libera el parcial, no devuelve un bosque exitoso.</li></ul>{% endif %}
-{% if structure_id == "hash_table" %}<p>Claves y valores son enteros int32. La aplicación acepta de 1 a 128 buckets. El TAD C recibe una capacidad int positiva, limitada por INT_MAX y la memoria disponible; permanece fija durante su vida; la carga se calcula como estadística, no configura un rehash. Vaciar conserva los buckets; destruir termina su vida. La aplicación diferencia esas operaciones.</p>{% endif %}
-{% if structure_id == "sorting_array" %}<p>La interfaz admite entre 1 y 80 enteros int32, separados por comas. El catálogo ofrece once algoritmos. Counting y Binsort admiten rango inclusivo máximo−mínimo+1 hasta 1000000; las entradas grandes conservan eventos completos mediante representación dispersa y páginas. Radix separa negativos y no negativos. Las funciones imprimir/copiar/probar del C son utilidades, no algoritmos adicionales del selector.</p>{% endif %}
-{% if structure_id == "linked_list" %}<p>Las posiciones de la API empiezan en 1. Insertar posición coloca el valor antes de esa posición; Insertar elemento permite antes/después según relative. Eliminar posición convierte la posición API a índice interno base 0. Buscar posiciones devuelve posiciones base 1. El alias eliminar_primero retira la primera coincidencia por valor, no la cabeza sin comparar. Los llamadores deben conservar estas conversiones.</p>{% endif %}
-{% if structure_id == "sublist" %}<p>Listar hijos consulta el primer padre coincidente y copia como máximo 1024 hijos en la aplicación; el C respeta la capacidad del destino. El programa principal mostrado está completo e incluye stdio.h y tad_sublista.h. Cópialo en main.c y compílalo junto a tad_sublista.c, con el encabezado en el mismo directorio.</p>{% endif %}
-<p>Ejecutar operación crea una llamada; Anterior/Siguiente recorren la misma traza. Cerrar y reactivar Paso a paso no vuelven a ejecutar. Las consultas completadas pueden conservarse en el historial o journal aunque no muten la estructura; los rechazos no agregan llamadas exitosas. Restablecer TAD (o Reiniciar, según el módulo) borra la estructura y su historial.</p></section></details>
+<p>{{ tr("Los métodos C siguientes pueden incluir helpers, utilidades sin botón propio y llamadores equivalentes. Un bloque con varias funciones no cambia el nombre de la operación de la aplicación. Las vistas de memoria usan identidades simbólicas; tras"|safe, "The C methods may include helpers, utilities without a separate control, and equivalent callers. A block containing several functions does not change the name of the app operation. Memory views use symbolic identities. After"|safe) }} <code>free</code>{{ tr(", sus registros históricos no son punteros utilizables."|safe, ", recorded addresses are not usable pointers."|safe) }}</p>
+{% if structure_id == "graph" %}<h4>{{ tr("Grafo: entradas, estados y algoritmos"|safe, "Graph: inputs, statuses, and algorithms"|safe) }}</h4><ul><li>{{ tr("El C almacena listas enlazadas separadas de vértices y arcos."|safe, "The C implementation keeps separate linked lists of vertices and arcs."|safe) }}</li><li>{{ tr("La aplicación distingue grafos dirigidos y no dirigidos; en estos últimos crea arcos inversos."|safe, "The app distinguishes directed and undirected graphs; for undirected graphs it creates reverse arcs."|safe) }}</li><li>{{ tr("Los vértices y pesos son enteros int32: un número integral como 2.0 se normaliza; fracciones, no finitos y valores fuera de rango se rechazan."|safe, "Vertex IDs and weights are int32 values. Integral inputs such as 2.0 are normalized. Fractions, non-finite values, and out-of-range values are rejected."|safe) }}</li><li>{{ tr("El límite educativo de la aplicación es"|safe, "The app's educational limit is"|safe) }} {{ help_data.max_vertices }} {{ tr("vértices; no es un límite del TAD C descargable."|safe, "vertices. This is not a limit of the downloadable C ADT."|safe) }}</li><li>{{ tr("El C del libro distingue el estado GrafoEstado del puntero retornado."|safe, "The book's C implementation distinguishes the GrafoEstado status from the returned pointer."|safe) }}</li><li>{{ tr("Dijkstra rechaza pesos negativos incluso desconectados; las distancias long long y la marca alcanzable son independientes, sin usar INT_MAX como infinito."|safe, "Dijkstra rejects negative weights even in disconnected components. The long long distances and the reachability flag are independent; INT_MAX does not stand for infinity."|safe) }}</li><li>{{ tr("Bellman-Ford informa un ciclo negativo alcanzable."|safe, "Bellman–Ford reports a reachable negative cycle."|safe) }}</li><li>{{ tr("Prim y Kruskal exigen arcos simétricos y conectividad: GRAFO_DESCONECTADO libera el parcial, no devuelve un bosque exitoso."|safe, "Prim and Kruskal require symmetrical arcs and a connected graph. GRAFO_DESCONECTADO frees the partial result instead of returning a successful forest."|safe) }}</li></ul>{% endif %}
+{% if structure_id == "hash_table" %}<p>{{ tr("Claves y valores son enteros int32. La aplicación acepta de 1 a 128 buckets. El TAD C recibe una capacidad int positiva, limitada por INT_MAX y la memoria disponible; permanece fija durante su vida; la carga se calcula como estadística, no configura un rehash. Vaciar conserva los buckets; destruir termina su vida. La aplicación diferencia esas operaciones."|safe, "Keys and values are int32 values. The app accepts 1 to 128 buckets. The C ADT receives a positive int capacity limited by INT_MAX and available memory. Capacity stays fixed throughout its lifetime. Load is a statistic, not a rehash threshold. Clearing retains the buckets; destroying ends their lifetime. The app distinguishes those operations."|safe) }}</p>{% endif %}
+{% if structure_id == "sorting_array" %}<p>{{ tr("La interfaz admite entre 1 y 80 enteros int32, separados por comas. El catálogo ofrece once algoritmos. Counting y Binsort admiten rango inclusivo máximo−mínimo+1 hasta 1000000; las entradas grandes conservan eventos completos mediante representación dispersa y páginas. Radix separa negativos y no negativos. Las funciones imprimir/copiar/probar del C son utilidades, no algoritmos adicionales del selector."|safe, "The interface accepts 1 to 80 comma-separated int32 values and offers eleven algorithms. Counting Sort and Binsort require an inclusive maximum − minimum + 1 range of at most 1,000,000. For large inputs, sparse representation and paging preserve all events. Radix Sort handles negative and nonnegative values separately. C print, copy, and test functions are utilities, not additional items in the algorithm selector."|safe) }}</p>{% endif %}
+{% if structure_id == "linked_list" %}<p>{{ tr("Las posiciones de la API empiezan en 1. Insertar posición coloca el valor antes de esa posición; Insertar elemento permite antes/después según relative. Eliminar posición convierte la posición API a índice interno base 0. Buscar posiciones devuelve posiciones base 1. El alias eliminar_primero retira la primera coincidencia por valor, no la cabeza sin comparar. Los llamadores deben conservar estas conversiones."|safe, "API positions start at 1. Insert at position places the value before that position. Insert element uses relative to choose before or after. Remove at position converts the API position to a zero-based internal index. Find positions returns one-based positions. The eliminar_primero alias removes the first matching value rather than deleting the head without a comparison. Callers must preserve these conversions."|safe) }}</p>{% endif %}
+{% if structure_id == "sublist" %}<p>{{ tr("Listar hijos consulta el primer padre coincidente y copia como máximo 1024 hijos en la aplicación; el C respeta la capacidad del destino. El programa principal mostrado está completo e incluye stdio.h y tad_sublista.h. Cópialo en main.c y compílalo junto a tad_sublista.c, con el encabezado en el mismo directorio."|safe, "List children queries the first matching parent and copies at most 1,024 children in the app. The C implementation honors the destination capacity. The displayed main program is complete and includes stdio.h and tad_sublista.h. Save it as main.c and compile it with tad_sublista.c, keeping the header in the same directory."|safe) }}</p>{% endif %}
+<p>{{ tr("Ejecutar operación crea una llamada; Anterior/Siguiente recorren la misma traza. Cerrar y reactivar Paso a paso no vuelven a ejecutar. Las consultas completadas pueden conservarse en el historial o journal aunque no muten la estructura; los rechazos no agregan llamadas exitosas. Restablecer TAD (o Reiniciar, según el módulo) borra la estructura y su historial."|safe, "Run operation starts a new call. Previous and Next move through that same trace. Closing or reopening step-by-step mode does not rerun the call. Completed queries may be saved in history or the journal even when they do not modify the structure. Rejected calls are not recorded as successful calls. Reset ADT (or Reset, depending on the module) clears the structure and its history."|safe) }}</p></section></details>

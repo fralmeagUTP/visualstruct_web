@@ -1,9 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Módulo Grafos{% endblock %}
+{% set en = (visualstruct_locale if visualstruct_locale is defined else request.args.get('lang', 'es')) == 'en' %}
+{% macro tr(es, english) -%}{{ english if en else es }}{%- endmacro %}
+{% block page_lang %}{{ tr('es', 'en') }}{% endblock %}
+{% block title %}{{ tr("Módulo Grafos", "Graph Module") }}{% endblock %}
 {% block content %}
 <section>
-  <h2>Módulo de Grafos</h2>
-  <p>Selecciona el flujo de trabajo. Primero construyes el grafo y luego ejecutas algoritmos.</p>
+  <h2>{{ tr("Módulo de Grafos", "Graph Module") }}</h2>
+  <p>{{ tr("Selecciona el flujo de trabajo. Primero construyes el grafo y luego ejecutas algoritmos.", "Select a workflow. First build a graph, then run algorithms.") }}</p>
   {% if structures %}
   {% set graph = structures[0] %}
   <div class="cards graph-menu-cards">
@@ -11,69 +14,69 @@
       <div class="card-illustration">
         <img
           src="{{ url_for('main.asset_file', filename='ConstruirGrafo.jpg') }}"
-          alt="Ilustración de construcción de grafo"
+          alt="{{ tr('Ilustración de construcción de grafo', 'Graph construction illustration') }}"
           loading="lazy"
           onerror="this.closest('.card-illustration').style.display='none';"
         >
       </div>
-      <h3>Construir grafo</h3>
-      <p>Crea o reinicia el tipo de grafo y administra vértices/aristas.</p>
+      <h3>{{ tr("Construir grafo", "Build a graph") }}</h3>
+      <p>{{ tr("Crea o reinicia el tipo de grafo y administra vértices/aristas.", "Create or reset the graph type and manage vertices and edges.") }}</p>
       <div class="graph-menu-actions">
-        <a class="btn" href="{{ url_for('graph.structure_phase_page', structure_id=graph.id, phase='construccion') }}">Abrir construcción</a>
-        <a class="link" href="{{ url_for('help.graph_structure_help', structure_id=graph.id) }}">Ayuda específica</a>
+        <a class="btn" href="{{ url_for('graph.structure_phase_page', structure_id=graph.id, phase='construccion', lang='en' if en else 'es') }}">{{ tr("Abrir construcción", "Open construction") }}</a>
+        <a class="link" href="{{ url_for('help.graph_structure_help', structure_id=graph.id, lang='en' if en else 'es') }}">{{ tr("Ayuda específica", "Structure help") }}</a>
       </div>
     </article>
     <article class="card card-with-image graph-menu-card">
       <div class="card-illustration">
         <img
           src="{{ url_for('main.asset_file', filename='Recorridos.jpg') }}"
-          alt="Ilustración de recorridos en grafos"
+          alt="{{ tr('Ilustración de recorridos en grafos', 'Graph traversal illustration') }}"
           loading="lazy"
           onerror="this.closest('.card-illustration').style.display='none';"
         >
       </div>
-      <h3>Recorridos</h3>
-      <p>Ejecuta BFS o DFS sobre el grafo actual y visualiza el orden de visita.</p>
+      <h3>{{ tr("Recorridos", "Traversals") }}</h3>
+      <p>{{ tr("Ejecuta BFS o DFS sobre el grafo actual y visualiza el orden de visita.", "Run BFS or DFS on the current graph and view the visit order.") }}</p>
       <div class="graph-menu-actions">
-        <a class="btn" href="{{ url_for('graph.structure_phase_page', structure_id=graph.id, phase='recorridos') }}">Abrir recorridos</a>
-        <a class="link" href="{{ url_for('help.graph_structure_help', structure_id=graph.id) }}">Ayuda específica</a>
+        <a class="btn" href="{{ url_for('graph.structure_phase_page', structure_id=graph.id, phase='recorridos', lang='en' if en else 'es') }}">{{ tr("Abrir recorridos", "Open traversals") }}</a>
+        <a class="link" href="{{ url_for('help.graph_structure_help', structure_id=graph.id, lang='en' if en else 'es') }}">{{ tr("Ayuda específica", "Structure help") }}</a>
       </div>
     </article>
     <article class="card card-with-image graph-menu-card">
       <div class="card-illustration">
         <img
           src="{{ url_for('main.asset_file', filename='CaminoMinimo.jpg') }}"
-          alt="Ilustración de camino mínimo"
+          alt="{{ tr('Ilustración de camino mínimo', 'Shortest path illustration') }}"
           loading="lazy"
           onerror="this.closest('.card-illustration').style.display='none';"
         >
       </div>
-      <h3>Camino mínimo</h3>
-      <p>Calcula rutas mínimas con Dijkstra o Bellman-Ford.</p>
+      <h3>{{ tr("Camino mínimo", "Shortest path") }}</h3>
+      <p>{{ tr("Calcula rutas mínimas con Dijkstra o Bellman-Ford.", "Compute shortest paths with Dijkstra or Bellman–Ford.") }}</p>
       <div class="graph-menu-actions">
-        <a class="btn" href="{{ url_for('graph.structure_phase_page', structure_id=graph.id, phase='camino-minimo') }}">Abrir caminos</a>
-        <a class="link" href="{{ url_for('help.graph_structure_help', structure_id=graph.id) }}">Ayuda específica</a>
+        <a class="btn" href="{{ url_for('graph.structure_phase_page', structure_id=graph.id, phase='camino-minimo', lang='en' if en else 'es') }}">{{ tr("Abrir caminos", "Open paths") }}</a>
+        <a class="link" href="{{ url_for('help.graph_structure_help', structure_id=graph.id, lang='en' if en else 'es') }}">{{ tr("Ayuda específica", "Structure help") }}</a>
       </div>
     </article>
     <article class="card card-with-image graph-menu-card">
       <div class="card-illustration">
         <img
           src="{{ url_for('main.asset_file', filename='MST.jpg') }}"
-          alt="Ilustración de árbol de expansión mínima"
+          alt="{{ tr('Ilustración de árbol de expansión mínima', 'Minimum spanning tree illustration') }}"
           loading="lazy"
           onerror="this.closest('.card-illustration').style.display='none';"
         >
       </div>
-      <h3>Árbol de expansión mínima</h3>
-      <p>Ejecuta Prim o Kruskal en grafos no dirigidos.</p>
+      <h3>{{ tr("Árbol de expansión mínima", "Minimum spanning tree") }}</h3>
+      <p>{{ tr("Ejecuta Prim o Kruskal en grafos no dirigidos.", "Run Prim or Kruskal on undirected graphs.") }}</p>
       <div class="graph-menu-actions">
-        <a class="btn" href="{{ url_for('graph.structure_phase_page', structure_id=graph.id, phase='expansion-minima') }}">Abrir AEM</a>
-        <a class="link" href="{{ url_for('help.graph_structure_help', structure_id=graph.id) }}">Ayuda específica</a>
+        <a class="btn" href="{{ url_for('graph.structure_phase_page', structure_id=graph.id, phase='expansion-minima', lang='en' if en else 'es') }}">{{ tr("Abrir AEM", "Open MST") }}</a>
+        <a class="link" href="{{ url_for('help.graph_structure_help', structure_id=graph.id, lang='en' if en else 'es') }}">{{ tr("Ayuda específica", "Structure help") }}</a>
       </div>
     </article>
   </div>
   {% else %}
-  <p>No hay estructuras de grafo disponibles.</p>
+  <p>{{ tr("No hay estructuras de grafo disponibles.", "No graph structures are available.") }}</p>
   {% endif %}
 </section>
 {% endblock %}

@@ -14,6 +14,7 @@ except ImportError:  # pragma: no cover - fallback for minimal environments
     Session = None
 
 from app.config import Config, DEVELOPMENT_SECRET_KEY, validate_configuration
+from app.localization import install_localization
 from app.services.checkpoint_policy import CheckpointPolicy
 from app.routes.hash_routes import hash_bp
 from app.routes.graph_routes import graph_bp
@@ -45,6 +46,7 @@ def create_app(config_class: type[Config] = Config) -> Flask:
     app.extensions["checkpoint_policy"] = CheckpointPolicy.from_config(app.config)
     _configure_session_backend(app)
     _configure_proxy_headers(app)
+    install_localization(app)
 
     app.register_blueprint(main_bp)
     app.register_blueprint(sequential_bp)

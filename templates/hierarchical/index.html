@@ -1,9 +1,13 @@
-﻿{% extends "base.html" %}
-{% block title %}Módulo Jerárquico{% endblock %}
+{% extends "base.html" %}
+{% set en = (visualstruct_locale if visualstruct_locale is defined else request.args.get('lang', 'es')) == 'en' %}
+{% macro tr(es, english) -%}{{ english if en else es }}{%- endmacro %}
+{% block page_lang %}{{ tr('es', 'en') }}{% endblock %}
+{% block title %}{{ tr("Módulo Jerárquico", "Hierarchical Module") }}{% endblock %}
 {% block content %}
+{% set card_en = {"abb": ["BST", "Binary search tree without duplicates."], "avl": ["AVL", "Self-balancing AVL tree."], "red_black": ["Red–Black Tree", "Self-balancing red–black tree."], "binary_heap": ["Binary Heap", "Min-heap represented as an array and a tree."]} %}
 <section>
-  <h2>Módulo de Estructuras Jerárquicas</h2>
-  <p>Selecciona una estructura para ejecutar operaciones y validar propiedades.</p>
+  <h2>{{ tr("Módulo de Estructuras Jerárquicas", "Hierarchical Data Structures Module") }}</h2>
+  <p>{{ tr("Selecciona una estructura para ejecutar operaciones y validar propiedades.", "Select a structure to run operations and validate its properties.") }}</p>
   {% set structure_images = {
     "abb": "ABB.jpg",
     "avl": "AVL.jpg",
@@ -17,16 +21,16 @@
       <div class="card-illustration">
         <img
           src="{{ url_for('main.asset_file', filename=structure_images[structure.id]) }}"
-          alt="Ilustración de {{ structure.name }}"
+          alt="{{ tr('Ilustración de', 'Illustration of') }} {{ tr(structure.name, card_en[structure.id][0]) }}"
           loading="lazy"
           onerror="this.closest('.card-illustration').style.display='none';"
         >
       </div>
       {% endif %}
-      <h3>{{ structure.name }}</h3>
-      <p>{{ structure.description }}</p>
-      <a class="btn" href="{{ url_for('hierarchical.structure_page', structure_id=structure.id) }}">Abrir</a>
-      <a class="link" href="{{ url_for('help.hierarchical_structure_help', structure_id=structure.id) }}">Ayuda específica</a>
+      <h3>{{ tr(structure.name, card_en[structure.id][0]) }}</h3>
+      <p>{{ tr(structure.description, card_en[structure.id][1]) }}</p>
+      <a class="btn" href="{{ url_for('hierarchical.structure_page', structure_id=structure.id, lang='en' if en else 'es') }}">{{ tr("Abrir", "Open") }}</a>
+      <a class="link" href="{{ url_for('help.hierarchical_structure_help', structure_id=structure.id, lang='en' if en else 'es') }}">{{ tr("Ayuda específica", "Structure help") }}</a>
     </article>
     {% endfor %}
   </div>

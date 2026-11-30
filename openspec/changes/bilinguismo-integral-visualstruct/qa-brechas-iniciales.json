@@ -1,0 +1,45 @@
+{
+  "/sequential/stack": [
+    "Agregar varios valores · lote independiente",
+    "Se apila en el orden escrito; el último queda en el tope. Este TAD permite valores repetidos.",
+    "Valores separados por comas (máximo 50)",
+    "Posición 1: falta un valor.",
+    "Cargar valores",
+    "Agregar lote paso a paso",
+    "Una llamada al TAD por valor. Detener conserva la operación ya aceptada y descarta pendientes; no deshace el lote. No uses otra pestaña de esta sesión para modificar el mismo TAD durante la carga.",
+    "Activa Paso a paso antes de ejecutar una operación para revisar su traza.",
+    "| Tamaño: 0",
+    "Universidad Tecnológica de Pereira"
+  ],
+  "/hierarchical/abb": [
+    "Agregar varios valores · lote independiente",
+    "Se inserta en el orden escrito. Este árbol no admite duplicados.",
+    "Valores separados por comas (máximo 50)",
+    "Posición 1: falta un valor.",
+    "Cargar valores",
+    "Agregar lote paso a paso",
+    "Una llamada al TAD por valor. Detener conserva la operación ya aceptada y descarta pendientes; no deshace el lote. No uses otra pestaña de esta sesión para modificar el mismo TAD durante la carga.",
+    "Validación: OK",
+    "Estructura vacía.",
+    "Universidad Tecnológica de Pereira"
+  ],
+  "/graph/graph/recorridos": [
+    "Función: — · Fase: Execute the statement · Vértice: — · Arista: —",
+    "Grafo vacío. Crea vértices para iniciar.",
+    "Universidad Tecnológica de Pereira"
+  ],
+  "/hash/hash_table": [
+    "Sin traza cargada.",
+    "Usa Reproducir o Siguiente paso para ejecutar.",
+    "Tabla Hash (encadenamiento separado)",
+    "vacío",
+    "Tabla hash creada correctamente con capacidad 17.",
+    "Universidad Tecnológica de Pereira"
+  ],
+  "/sorting/visualizador": [
+    "Universidad Tecnológica de Pereira"
+  ],
+  "/help/graph/graph": [
+    "Universidad Tecnológica de Pereira"
+  ]
+}

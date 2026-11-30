@@ -9,6 +9,7 @@ function harness(){
   fetch:(url,options)=>new Promise((resolve,reject)=>calls.push({url,options,resolve:data=>resolve({json:async()=>data}),reject})),
   setMessage:(...args)=>messages.push(args),renderSortingVisualState:state=>rendered.push(state),renderSortingHistory(){},renderSortingConsole(){},renderAnalysis(){},renderCountingOutcome(){},renderPedagogy(){},renderLiveMemory(){},updateCodeByAlgorithm:()=>codeUpdates.push(buttons.algorithmSelect.value),sHistoryFromSaved:x=>x||[],isStepByStepEnabled:()=>true,
   tracePlayer:{hasTrace:()=>true,isAtEnd:()=>false,getCursor:()=>0,getTotalSteps:()=>2,loadTrace(){},seek:async()=>{},playFromStart:async()=>{},clear(){},pause(){}},sEnhanceCodeNavigation(){},sById:()=>null});
+ const localeEnd=source.indexOf('function sTheory(');vm.runInContext(source.slice(0,localeEnd),context);
  const stateStart=source.indexOf('  function setButtonsState() {'),stateEnd=source.indexOf('  function setSpeed(',stateStart);vm.runInContext(source.slice(stateStart,stateEnd),context);
  const start=source.indexOf('  async function postJson('),end=source.indexOf('  function fillAlgorithmSelect()',start);vm.runInContext(source.slice(start,end),context);
  return {context,calls,messages,rendered,codeUpdates,buttons};

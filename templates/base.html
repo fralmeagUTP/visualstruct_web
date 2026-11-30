@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="{% block page_lang %}es{% endblock %}" data-vs-locale="{{ visualstruct_locale }}" data-vs-prefix="{{ request.script_root }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,34 +19,43 @@
       document.documentElement.setAttribute("data-didactic-mode", mode);
     }());
   </script>
+  <link rel="manifest" href="{{ url_for('main.web_app_manifest') }}">
+  <meta name="theme-color" content="#155e63">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='brand/visualstruct-icon.svg') }}">
+  <link rel="apple-touch-icon" sizes="192x192" href="{{ url_for('static', filename='brand/visualstruct-icon-192.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='brand/identity.css') }}">
   <title>{% block title %}Visualizador Web de Estructuras{% endblock %}</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css', v='20261105ux1') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/contextual_help.css', v='20261105ux1') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/classroom_view.css', v='20261105ux1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css', v='20261130visualstruct3') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/contextual_help.css', v='20261130visualstruct3') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/classroom_view.css', v='20261130visualstruct3') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/c_syntax_highlight.css', v='20261105ux1') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='brand/home.css') }}">
+  {% block head %}{% endblock %}
 </head>
-<body>
-  {% include '_header.html' %}
-  {% include '_navbar.html' %}
+<body class="{% block body_class %}{% endblock %}">
+  {% block header %}{% include '_header.html' %}{% endblock %}
+  {% block navbar %}{% include '_navbar.html' %}{% endblock %}
   <main class="container">
     {% block content %}{% endblock %}
   </main>
-  {% include '_footer.html' %}
-  <script src="{{ url_for('static', filename='js/interpreter_runtime.js', v='20261106qa1') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/contextual_help.js', v='20261105ux1') }}" defer></script>
+  {% block footer %}{% include '_footer.html' %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/interpreter_runtime.js', v='20261130visualstruct3') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/contextual_help.js', v='20261130visualstruct3') }}" defer></script>
   <script src="{{ url_for('static', filename='js/c_code_navigation.js', v='20261105ux1') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/classroom_view.js', v='20261105ux1') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/console-history.js', v='20261105ux1') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/multiple_input.js', v='20261105ux1') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/sequential.js', v='20261106qa1') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/hierarchical.js', v='20261106qa1') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/graph_layout.js', v='20261105ux1') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/graph.js', v='20261106qa1') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/hash.js', v='20261106qa1') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/counting_runtime.js', v='20261106qa1') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/sorting.js', v='20261106qa1') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/classroom_view.js', v='20261130visualstruct3') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/console-history.js', v='20261130visualstruct3') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/multiple_input.js', v='20261130visualstruct3') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/sequential.js', v='20261130visualstruct3') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/hierarchical.js', v='20261130visualstruct3') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/graph_layout.js', v='20261130visualstruct3') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/graph.js', v='20261130visualstruct3') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/hash.js', v='20261130visualstruct3') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/counting_runtime.js', v='20261130visualstruct3') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/sorting.js', v='20261130visualstruct3') }}" defer></script>
   <script src="{{ url_for('static', filename='js/help_code_highlight.js', v='20261105ux1') }}" defer></script>
   <script src="{{ url_for('static', filename='js/c_syntax_highlight.js', v='20261105ux1') }}" defer></script>
+  <script src="{{ url_for('static', filename='brand/didactic-context.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='brand/locale-switch.js') }}" defer></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>
