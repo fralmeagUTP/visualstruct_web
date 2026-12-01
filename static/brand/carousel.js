@@ -38,6 +38,9 @@
     event.preventDefault();
     manual(event.key === "ArrowLeft" ? -1 : 1);
   });
+  gallery.addEventListener("pointerdown", ({ target }) => {
+    if (target.closest(".vh-slide-open")) { playing = false; sync(); }
+  });
   gallery.addEventListener("pointerenter", (event) => {
     if (event.pointerType === "mouse") { hover = true; sync(); }
   });

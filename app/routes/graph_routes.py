@@ -227,6 +227,10 @@ def _render_graph_phase(structure_id: str, phase: str) -> str:
     except KeyError:
         abort(404)
 
+    chosen_algorithm = request.args.get("algorithm")
+    if phase_data["run_mode"] == "algorithm" and chosen_algorithm in phase_data["algorithms"]:
+        phase_data = {**phase_data, "default_algorithm": chosen_algorithm}
+
     help_data = GraphHelpService.get_structure_help(structure_id)
     return render_template(
         "graph/structure.html",

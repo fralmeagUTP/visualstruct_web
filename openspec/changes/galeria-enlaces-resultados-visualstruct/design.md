@@ -1,0 +1,2 @@
+## Design
+Los destinos son enlaces del servidor en cada figura. El selector de Grafos acepta únicamente algoritmos de su fase, con el valor original como alternativa. Abrir no envía POST ni carga ejemplos automáticamente. La región de pausa táctil existente no intercepta el enlace visible. Las cinco artes originales se muestran con encuadre cuadrado y ajuste de contenido, conservando cuadrícula y dimensiones horizontales. Las nuevas capturas se obtienen de ejecuciones locales aisladas y se verifican contra sus respuestas, no contra ilustraciones sintéticas sin datos.

@@ -1615,6 +1615,7 @@ function initGraphPage(model) {
     algorithmSelect.appendChild(option);
   });
 
+  if (selectedAlgorithm) algorithmSelect.value = selectedAlgorithm.name;
   operationSelect.disabled = operationList.length === 0;
   algorithmSelect.disabled = algorithmList.length === 0;
 

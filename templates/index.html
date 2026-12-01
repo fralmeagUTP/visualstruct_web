@@ -15,32 +15,32 @@
   <section class="vh-demo" aria-label="{{ tr('Galería de estructuras de datos', 'Data structure gallery') }}" data-carousel data-play="{{ tr('Reanudar galería', 'Resume gallery') }}" data-pause="{{ tr('Pausar galería', 'Pause gallery') }}">
     <div class="vh-demo-head"><span>{{ tr('ESTRUCTURAS EN ACCIÓN', 'DATA STRUCTURES IN ACTION') }}</span><span data-gallery-counter aria-hidden="true">01 / 19</span></div>
     <div class="vh-gallery-slides">
-      {% for key, es_title, en_title, es_alt, en_alt in [
-        ('pila', 'Pila · apilar elementos', 'Stack · push elements', 'Elementos apilados con el último en el tope', 'Stack elements with the last item at the top'),
-        ('cola', 'Cola · encolar y desencolar', 'Queue · enqueue and dequeue', 'Elementos en una cola con frente y final', 'Queue elements with front and rear'),
-        ('prioridad', 'Cola de prioridad', 'Priority queue', 'Elementos de una cola con distintas prioridades', 'Queue items with different priorities'),
-        ('avl', 'Árbol AVL · equilibrio', 'AVL tree · balance', 'Nodos de un árbol AVL tras las inserciones', 'Nodes of an AVL tree after insertions'),
-        ('abb', 'Árbol binario de búsqueda', 'Binary search tree', 'Nodos de un árbol binario organizados por valor', 'Binary search tree nodes organized by value'),
-        ('rojo-negro', 'Árbol rojo-negro', 'Red-black tree', 'Nodos de un árbol equilibrado rojo-negro', 'Red and black nodes in a balanced tree'),
-        ('monticulo', 'Montículo binario', 'Binary heap', 'Nodos de un montículo binario ordenados por prioridad', 'Binary heap nodes ordered by priority'),
-        ('lista-enlazada', 'Lista enlazada', 'Linked list', 'Elementos en cadena con enlaces al siguiente nodo', 'Items in a chain with links to the next node'),
-        ('lista-circular', 'Lista circular', 'Circular list', 'El último elemento se enlaza con el primero', 'The last item links back to the first'),
-        ('sublista', 'Sublista', 'Sublist', 'Elementos principales y sus sublistas asociadas', 'Main items and their associated sublists'),
-        ('hash', 'Tabla hash', 'Hash table', 'Tabla con índices y elementos asignados a posiciones', 'A table of indices with entries assigned to positions'),
-        ('grafo', 'Grafo · vértices y aristas', 'Graph · vertices and edges', 'Vértices unidos por aristas en un grafo', 'Vertices joined by edges in a graph'),
-        ('bfs', 'BFS · recorrido en anchura', 'BFS · breadth-first search', 'Grafo tras un recorrido en anchura desde el vértice 1', 'Graph after breadth-first search from vertex 1'),
-        ('dfs', 'DFS · recorrido en profundidad', 'DFS · depth-first search', 'Grafo tras un recorrido en profundidad desde el vértice 1', 'Graph after depth-first search from vertex 1'),
-        ('dijkstra', 'Dijkstra · camino mínimo', 'Dijkstra · shortest path', 'Camino más corto entre los vértices 1 y 6', 'Shortest path between vertices 1 and 6'),
-        ('bellman-ford', 'Bellman–Ford · camino mínimo', 'Bellman–Ford · shortest path', 'Camino mínimo obtenido por Bellman–Ford de 1 a 6', 'Shortest path from vertex 1 to vertex 6 using Bellman–Ford'),
-        ('prim', 'Prim · árbol de expansión mínima', 'Prim · minimum spanning tree', 'Aristas seleccionadas por Prim para conectar los vértices', 'Edges selected by Prim to connect the vertices'),
-        ('kruskal', 'Kruskal · árbol de expansión mínima', 'Kruskal · minimum spanning tree', 'Aristas seleccionadas por Kruskal para conectar los vértices', 'Edges selected by Kruskal to connect the vertices'),
-        ('ordenamiento', 'Ordenamiento · arreglos', 'Sorting · arrays', 'Arreglo de valores representado en el visualizador de ordenamiento', 'An array of values in the sorting visualizer')
+      {% for key, es_title, en_title, es_alt, en_alt, target in [
+        ('pila', 'Pila · apilar elementos', 'Stack · push elements', 'Elementos apilados con el último en el tope', 'Stack elements with the last item at the top', url_for('sequential.structure_page', structure_id='stack', lang=visualstruct_locale)),
+        ('cola', 'Cola · encolar y desencolar', 'Queue · enqueue and dequeue', 'Elementos en una cola con frente y final', 'Queue elements with front and rear', url_for('sequential.structure_page', structure_id='queue', lang=visualstruct_locale)),
+        ('prioridad', 'Cola de prioridad', 'Priority queue', 'Elementos de una cola con distintas prioridades', 'Queue items with different priorities', url_for('sequential.structure_page', structure_id='priority_queue', lang=visualstruct_locale)),
+        ('avl', 'Árbol AVL · equilibrio', 'AVL tree · balance', 'Nodos de un árbol AVL tras las inserciones', 'Nodes of an AVL tree after insertions', url_for('hierarchical.structure_page', structure_id='avl', lang=visualstruct_locale)),
+        ('abb', 'Árbol binario de búsqueda', 'Binary search tree', 'Nodos de un árbol binario organizados por valor', 'Binary search tree nodes organized by value', url_for('hierarchical.structure_page', structure_id='abb', lang=visualstruct_locale)),
+        ('rojo-negro', 'Árbol rojo-negro', 'Red-black tree', 'Nodos de un árbol equilibrado rojo-negro', 'Red and black nodes in a balanced tree', url_for('hierarchical.structure_page', structure_id='red_black', lang=visualstruct_locale)),
+        ('monticulo', 'Montículo binario', 'Binary heap', 'Nodos de un montículo binario ordenados por prioridad', 'Binary heap nodes ordered by priority', url_for('hierarchical.structure_page', structure_id='binary_heap', lang=visualstruct_locale)),
+        ('lista-enlazada', 'Lista enlazada', 'Linked list', 'Elementos en cadena con enlaces al siguiente nodo', 'Items in a chain with links to the next node', url_for('sequential.structure_page', structure_id='linked_list', lang=visualstruct_locale)),
+        ('lista-circular', 'Lista circular', 'Circular list', 'El último elemento se enlaza con el primero', 'The last item links back to the first', url_for('sequential.structure_page', structure_id='circular_list', lang=visualstruct_locale)),
+        ('sublista', 'Sublista', 'Sublist', 'Elementos principales y sus sublistas asociadas', 'Main items and their associated sublists', url_for('sequential.structure_page', structure_id='sublist', lang=visualstruct_locale)),
+        ('hash', 'Tabla hash', 'Hash table', 'Tabla con índices y elementos asignados a posiciones', 'A table of indices with entries assigned to positions', url_for('hash.structure_page', structure_id='hash_table', lang=visualstruct_locale)),
+        ('grafo', 'Grafo · vértices y aristas', 'Graph · vertices and edges', 'Vértices unidos por aristas en un grafo', 'Vertices joined by edges in a graph', url_for('graph.structure_phase_page', structure_id='graph', phase='construccion', lang=visualstruct_locale)),
+        ('bfs', 'BFS · recorrido en anchura', 'BFS · breadth-first search', 'Recorrido en anchura: 1, 2, 3, 4, 5, 6; los números junto a los vértices indican el orden', 'Breadth-first order: 1, 2, 3, 4, 5, 6; the numbers beside the vertices show the order', url_for('graph.structure_phase_page', structure_id='graph', phase='recorridos', algorithm='run_bfs', lang=visualstruct_locale)),
+        ('dfs', 'DFS · recorrido en profundidad', 'DFS · depth-first search', 'Recorrido en profundidad: 1, 2, 3, 5, 4, 6; los números junto a los vértices indican el orden', 'Depth-first order: 1, 2, 3, 5, 4, 6; the numbers beside the vertices show the order', url_for('graph.structure_phase_page', structure_id='graph', phase='recorridos', algorithm='run_dfs', lang=visualstruct_locale)),
+        ('dijkstra', 'Dijkstra · camino mínimo', 'Dijkstra · shortest path', 'Camino mínimo 1, 3, 5, 6; costo total 9', 'Shortest path 1, 3, 5, 6; total cost 9', url_for('graph.structure_phase_page', structure_id='graph', phase='camino-minimo', algorithm='run_dijkstra', lang=visualstruct_locale)),
+        ('bellman-ford', 'Bellman–Ford · camino mínimo', 'Bellman–Ford · shortest path', 'Camino mínimo obtenido por Bellman–Ford de 1 a 6', 'Shortest path from vertex 1 to vertex 6 using Bellman–Ford', url_for('graph.structure_phase_page', structure_id='graph', phase='camino-minimo', algorithm='run_bellman_ford', lang=visualstruct_locale)),
+        ('prim', 'Prim · árbol de expansión mínima', 'Prim · minimum spanning tree', 'Árbol de expansión mínima por Prim: cinco aristas resaltadas; peso total 12', 'Prim minimum spanning tree: five highlighted edges; total weight 12', url_for('graph.structure_phase_page', structure_id='graph', phase='expansion-minima', algorithm='run_prim', lang=visualstruct_locale)),
+        ('kruskal', 'Kruskal · árbol de expansión mínima', 'Kruskal · minimum spanning tree', 'Árbol de expansión mínima por Kruskal: cinco aristas resaltadas; peso total 12', 'Kruskal minimum spanning tree: five highlighted edges; total weight 12', url_for('graph.structure_phase_page', structure_id='graph', phase='expansion-minima', algorithm='run_kruskal', lang=visualstruct_locale)),
+        ('ordenamiento', 'Ordenamiento · arreglos', 'Sorting · arrays', 'Arreglo de valores representado en el visualizador de ordenamiento', 'An array of values in the sorting visualizer', url_for('sorting.sorting_view', lang=visualstruct_locale))
       ] %}
       <figure class="vh-slide" data-slide{% if not loop.first %} hidden{% endif %}>
         <div class="vh-slide-media">
-          <img src="{{ url_for('static', filename='brand/carrusel/' ~ key ~ '.webp') }}" alt="{{ tr(es_alt, en_alt) }}">
+          <img src="{{ url_for('static', filename='brand/carrusel/' ~ key ~ '.webp', v='20261201-results' if key in ['bfs', 'dfs', 'dijkstra', 'prim', 'kruskal'] else none) }}" alt="{{ tr(es_alt, en_alt) }}">
         </div>
-        <figcaption><strong>{{ tr(es_title, en_title) }}</strong><span>{{ tr('Desde el visualizador', 'From the visualizer') }}</span></figcaption>
+        <figcaption><strong>{{ tr(es_title, en_title) }}</strong><a class="vh-slide-open" href="{{ target }}" aria-label="{{ tr('Abrir ', 'Open ') }}{{ tr(es_title, en_title) }}">{{ tr('Abrir', 'Open') }}</a></figcaption>
       </figure>
       {% endfor %}
       <button class="vh-gallery-surface" type="button" data-gallery-toggle aria-describedby="vh-gallery-keys" hidden></button>
@@ -80,5 +80,5 @@
 
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='brand/carousel.js', v='20261201-home1') }}" defer></script>
+  <script src="{{ url_for('static', filename='brand/carousel.js', v='20261201-gallery2') }}" defer></script>
 {% endblock %}
