@@ -2,7 +2,6 @@
   const gallery = document.querySelector("[data-carousel]");
   if (!gallery) return;
   const slides = Array.from(gallery.querySelectorAll("[data-slide]"));
-  const controls = gallery.querySelector("[data-gallery-controls]");
   const counter = gallery.querySelector("[data-gallery-counter]");
   const status = gallery.querySelector("[data-gallery-status]");
   const toggle = gallery.querySelector("[data-gallery-toggle]");
@@ -16,7 +15,7 @@
   function sync() {
     clearInterval(timer);
     timer = null;
-    toggle.textContent = playing ? gallery.dataset.pause : gallery.dataset.play;
+    toggle.setAttribute("aria-label", playing ? gallery.dataset.pause : gallery.dataset.play);
     if (playing && !hover && !document.hidden) {
       timer = setInterval(() => show(1, false), 3000);
     }
@@ -33,9 +32,12 @@
     sync();
   }
 
-  gallery.querySelector("[data-gallery-prev]").addEventListener("click", () => manual(-1));
-  gallery.querySelector("[data-gallery-next]").addEventListener("click", () => manual(1));
   toggle.addEventListener("click", () => { playing = !playing; sync(); });
+  toggle.addEventListener("keydown", event => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    manual(event.key === "ArrowLeft" ? -1 : 1);
+  });
   gallery.addEventListener("pointerenter", (event) => {
     if (event.pointerType === "mouse") { hover = true; sync(); }
   });
@@ -45,6 +47,6 @@
   });
   motion.addEventListener("change", (event) => { if (event.matches) { playing = false; sync(); } });
   document.addEventListener("visibilitychange", sync);
-  controls.hidden = false;
+  toggle.hidden = false;
   sync();
 })();

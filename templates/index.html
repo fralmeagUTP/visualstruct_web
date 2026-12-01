@@ -12,7 +12,7 @@
     <h1 id="vh-title">{{ tr('Visualizador Web de Estructuras de Datos', 'Data Structures Visualizer') }}</h1>
     <p class="vh-description">{{ tr('VisualStruct es un laboratorio para aprender estructuras de datos experimentando. Inserta, elimina y busca elementos en pilas, listas, árboles y tablas hash; construye grafos o compara métodos de ordenamiento. Ejecuta los algoritmos paso a paso, observa cómo se organiza la información después de cada operación y consulta el código en C para relacionar lo que ves con su implementación.', 'VisualStruct is a hands-on lab for learning data structures. Insert, remove and search for elements in stacks, lists, trees and hash tables; build graphs or compare sorting methods. Run algorithms step by step, watch how each operation changes the data, and explore the C code behind what you see.') }}</p>
   </div>
-  <section class="vh-demo" aria-label="{{ tr('Galería de estructuras de datos', 'Data structure gallery') }}" data-carousel data-play="{{ tr('Reproducir', 'Play') }}" data-pause="{{ tr('Pausar', 'Pause') }}">
+  <section class="vh-demo" aria-label="{{ tr('Galería de estructuras de datos', 'Data structure gallery') }}" data-carousel data-play="{{ tr('Reanudar galería', 'Resume gallery') }}" data-pause="{{ tr('Pausar galería', 'Pause gallery') }}">
     <div class="vh-demo-head"><span>{{ tr('ESTRUCTURAS EN ACCIÓN', 'DATA STRUCTURES IN ACTION') }}</span><span data-gallery-counter aria-hidden="true">01 / 19</span></div>
     <div class="vh-gallery-slides">
       {% for key, es_title, en_title, es_alt, en_alt in [
@@ -43,13 +43,10 @@
         <figcaption><strong>{{ tr(es_title, en_title) }}</strong><span>{{ tr('Desde el visualizador', 'From the visualizer') }}</span></figcaption>
       </figure>
       {% endfor %}
+      <button class="vh-gallery-surface" type="button" data-gallery-toggle aria-describedby="vh-gallery-keys" hidden></button>
     </div>
-    <div class="vh-gallery-controls" data-gallery-controls hidden>
-      <button type="button" data-gallery-prev aria-label="{{ tr('Ejemplo anterior', 'Previous example') }}">←</button>
-      <button type="button" data-gallery-toggle>{{ tr('Pausar', 'Pause') }}</button>
-      <button type="button" data-gallery-next aria-label="{{ tr('Siguiente ejemplo', 'Next example') }}">→</button>
-      <p class="vh-sr-only" data-gallery-status aria-live="polite"></p>
-    </div>
+    <p class="vh-sr-only" id="vh-gallery-keys">{{ tr('Usa las flechas del teclado para ver otro ejemplo.', 'Use the arrow keys to see another example.') }}</p>
+    <p class="vh-sr-only" data-gallery-status aria-live="polite"></p>
   </section>
 </section>
 <section class="vh-modules" id="modulos" aria-labelledby="vh-modules-title">
@@ -83,5 +80,5 @@
 
 
 {% block scripts %}
-  <script src="{{ url_for('static', filename='brand/carousel.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='brand/carousel.js', v='20261201-home1') }}" defer></script>
 {% endblock %}
