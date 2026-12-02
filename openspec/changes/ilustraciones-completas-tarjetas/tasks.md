@@ -1,0 +1,2 @@
+- [x] Mantener las imágenes originales y modificar solo su presentación.
+- [x] Verificar las tarjetas con un navegador de prueba en anchos móviles y de escritorio.

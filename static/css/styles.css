@@ -236,7 +236,8 @@ section {
 
 .card-with-image .card-illustration {
   width: 100%;
-  height: 148px;
+  height: clamp(170px, 24vw, 192px);
+  flex-shrink: 0;
   border-radius: 10px;
   overflow: hidden;
   margin-bottom: 0.75rem;
@@ -247,17 +248,11 @@ section {
 .card-with-image .card-illustration img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   object-position: center;
-  transform: scale(1.08);
-  transform-origin: center;
   display: block;
 }
 
-.hierarchical-card .card-illustration img,
-.graph-menu-card.card-with-image .card-illustration img {
-  transform: scale(1.28);
-}
 
 .btn {
   display: inline-block;
